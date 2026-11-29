@@ -33,6 +33,31 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
 <div class="machiya-root">
   <!-- 1. 最上部メインヒーロー -->
   <header class="hero-banner">
+    <a
+      href="https://www.instagram.com/machiya_no_omise?cnvx=cjJ4eWh6ZjJwYTVm"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="hero-ig-link"
+      aria-label="マチヤノオミセ 公式Instagramを開く"
+      title="Instagram"
+    >
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.6"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <rect x="2.5" y="2.5" width="19" height="19" rx="5" ry="5"></rect>
+        <circle cx="12" cy="12" r="4.2"></circle>
+        <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"></circle>
+      </svg>
+    </a>
+
     <img
       src="/images/hero-main.jpg"
       alt="マチヤノオミセ"
@@ -220,6 +245,10 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
               <span><i class="lg-box is-closed"></i>定休日・選択不可</span>
               <span><i class="lg-box is-selected"></i>選択中</span>
             </div>
+
+            <p class="cal-release-note">
+              ※翌月分のご予約は、毎月25日ごろより受付を開始いたします（24日までは翌月分をお選びいただけません）。
+            </p>
           </div>
           <input type="hidden" id="selectedDate" name="date" required />
         </div>
@@ -388,6 +417,40 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
   @media (min-width: 768px) {
     .hero-banner {
       height: 500px;
+    }
+  }
+
+  .hero-ig-link {
+    position: absolute;
+    top: 22px;
+    right: 24px;
+    z-index: 4;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    background: rgba(24, 24, 22, 0.25);
+    backdrop-filter: blur(4px);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    transition: background-color 0.25s ease, transform 0.25s ease, border-color 0.25s ease;
+  }
+
+  .hero-ig-link:hover {
+    background: rgba(255, 255, 255, 0.22);
+    border-color: rgba(255, 255, 255, 0.9);
+    transform: translateY(-1px);
+  }
+
+  @media (min-width: 768px) {
+    .hero-ig-link {
+      top: 28px;
+      right: 36px;
+      width: 44px;
+      height: 44px;
     }
   }
 
@@ -893,6 +956,12 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
     color: #2b2b2b;
     cursor: pointer;
     font-size: 14px;
+    transition: opacity 0.2s ease;
+  }
+
+  .cal-nav-btn:disabled {
+    opacity: 0.28;
+    cursor: not-allowed;
   }
 
   .cal-title {
@@ -959,6 +1028,15 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
     font-size: 11px;
     color: #666666;
     margin-top: 14px;
+  }
+
+  .cal-release-note {
+    margin: 12px 0 0;
+    padding-top: 10px;
+    border-top: 1px dashed #e6e6e2;
+    font-size: 12px;
+    line-height: 1.7;
+    color: #5f6860;
   }
 
   .lg-box {
@@ -1154,25 +1232,59 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
 
   startFadeTimer();
 
-  // --- 2. カレンダー生成 ---
+  // --- 2. カレンダー生成（当月・翌月のみ表示＋25日解禁ルール） ---
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  let viewYear = today.getFullYear();
-  let viewMonth = today.getMonth();
+
+  const currentYear = today.getFullYear();
+  const currentMonth = today.getMonth();
+  const currentDay = today.getDate();
+
+  // 翌月の年・月を計算
+  const nextMonthYear = currentMonth === 11 ? currentYear + 1 : currentYear;
+  const nextMonthIndex = (currentMonth + 1) % 12;
+
+  // 予約可能上限日：当月24日までは当月末まで、25日以降は翌月末まで
+  const maxBookableDate =
+    currentDay >= 25
+      ? new Date(nextMonthYear, nextMonthIndex + 1, 0)
+      : new Date(currentYear, currentMonth + 1, 0);
+  maxBookableDate.setHours(0, 0, 0, 0);
+
+  let viewYear = currentYear;
+  let viewMonth = currentMonth;
   let selectedDateStr = "";
 
   const calMonthLabel = document.getElementById("calMonthLabel");
   const calendarGrid = document.getElementById("calendarGrid");
   const selectedDateInput = document.getElementById("selectedDate");
+  const prevMonthBtn = document.getElementById("prevMonth");
+  const nextMonthBtn = document.getElementById("nextMonth");
 
   function formatDate(y, m, d) {
     return `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  }
+
+  function isCurrentMonthView() {
+    return viewYear === currentYear && viewMonth === currentMonth;
+  }
+
+  function isNextMonthView() {
+    return viewYear === nextMonthYear && viewMonth === nextMonthIndex;
   }
 
   function renderCalendar() {
     if (!calendarGrid || !calMonthLabel) return;
     calMonthLabel.textContent = `${viewYear}年 ${viewMonth + 1}月`;
     calendarGrid.innerHTML = "";
+
+    // 表示範囲は当月と翌月のみに制限
+    if (prevMonthBtn) {
+      prevMonthBtn.disabled = isCurrentMonthView();
+    }
+    if (nextMonthBtn) {
+      nextMonthBtn.disabled = isNextMonthView();
+    }
 
     const firstDay = new Date(viewYear, viewMonth, 1).getDay();
     const lastDate = new Date(viewYear, viewMonth + 1, 0).getDate();
@@ -1186,6 +1298,7 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
       const dayOfWeek = cellDate.getDay();
       const isClosed = dayOfWeek === 2 || dayOfWeek === 3;
       const isPast = today.getTime() > cellDate.getTime();
+      const isBeyondRelease = cellDate.getTime() > maxBookableDate.getTime();
       const dateStr = formatDate(viewYear, viewMonth, d);
 
       const btn = document.createElement("button");
@@ -1198,7 +1311,7 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
       numSpan.textContent = String(d);
       btn.appendChild(numSpan);
 
-      if (isClosed || isPast) {
+      if (isClosed || isPast || isBeyondRelease) {
         btn.classList.add("disabled");
         btn.disabled = true;
         if (isClosed) {
@@ -1219,27 +1332,20 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
     });
   }
 
-  const prevMonthBtn = document.getElementById("prevMonth");
-  const nextMonthBtn = document.getElementById("nextMonth");
-
   if (prevMonthBtn) {
     prevMonthBtn.addEventListener("click", () => {
-      viewMonth -= 1;
-      if (viewMonth === -1) {
-        viewMonth = 11;
-        viewYear -= 1;
-      }
+      if (isCurrentMonthView()) return;
+      viewYear = currentYear;
+      viewMonth = currentMonth;
       renderCalendar();
     });
   }
 
   if (nextMonthBtn) {
     nextMonthBtn.addEventListener("click", () => {
-      viewMonth += 1;
-      if (viewMonth === 12) {
-        viewMonth = 0;
-        viewYear += 1;
-      }
+      if (isNextMonthView()) return;
+      viewYear = nextMonthYear;
+      viewMonth = nextMonthIndex;
       renderCalendar();
     });
   }

@@ -67,6 +67,36 @@ export const POST: APIRoute = async ({ request, url }) => {
       });
     }
 
+    // 3.5 予約可能期間チェック（JST基準：当月24日までは当月末まで、25日以降は翌月末まで）
+    const nowJst = new Date(Date.now() + 9 * 60 * 60 * 1000);
+    const jstYear = nowJst.getUTCFullYear();
+    const jstMonth = nowJst.getUTCMonth();
+    const jstDay = nowJst.getUTCDate();
+
+    const todayStart = Date.UTC(jstYear, jstMonth, jstDay);
+    const maxAllowed =
+      jstDay >= 25
+        ? Date.UTC(jstYear, jstMonth + 2, 0)
+        : Date.UTC(jstYear, jstMonth + 1, 0);
+
+    const dateParts = cleanDate.split("-").map(Number);
+    if (dateParts.length !== 3 || dateParts.some(Number.isNaN)) {
+      return new Response(JSON.stringify({ error: "日付の形式が正しくありません。" }), {
+        status: 400,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    const targetDate = Date.UTC(dateParts[0], dateParts[1] - 1, dateParts[2]);
+    if (targetDate < todayStart || targetDate > maxAllowed) {
+      return new Response(
+        JSON.stringify({ error: "現在ご予約可能な期間外の日付が選択されています。" }),
+        {
+          status: 400,
+          headers: { "Content-Type": "application/json" },
+        }
+      );
+    }
+
     // 4. Cloudflare Turnstile ボット判定検証
     const turnstileSecret = import.meta.env.TURNSTILE_SECRET_KEY;
     if (turnstileSecret) {
