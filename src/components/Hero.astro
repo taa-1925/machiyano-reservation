@@ -176,6 +176,32 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
           </p>
         </div>
       </div>
+
+      <!-- 3.5 駐車場のご案内（動画埋め込み） -->
+      <div class="parking-guide-box reveal-side" style="--delay: 0.25s;">
+        <div class="parking-guide-head">
+          <p class="parking-guide-en">Parking Guide</p>
+          <h3 class="parking-guide-title">駐車場のご案内</h3>
+          <p class="parking-guide-desc">
+            お車でお越しのお客様は、店舗敷地内・指定スペース（約8台）をご利用ください。道順や駐車位置は下記の案内動画をご参考ください。
+          </p>
+        </div>
+
+        <div class="parking-video-frame">
+          <video
+            src="/images/parking.mp4"
+            autoplay
+            loop
+            muted
+            playsinline
+            controls
+            preload="metadata"
+            aria-label="マチヤノオミセ 駐車場案内動画"
+          >
+            お使いのブラウザは動画再生に対応していません。
+          </video>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -225,13 +251,13 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
           </div>
           <p class="step-sub">STEP 1</p>
           <p class="step-help">
-            定休日（火・水）と過去の日付は選べません。不定休の日は、確認の返事の際にお知らせします。
+            定休日（火・水・12月31日）と過去の日付は選べません。不定休の日は、確認の返事の際にお知らせします。
           </p>
 
           <div class="calendar-panel">
             <div class="cal-header">
               <button type="button" class="cal-nav-btn" id="prevMonth" aria-label="前の月">←</button>
-              <span class="cal-title" id="calMonthLabel">2026年 11月</span>
+              <span class="cal-title" id="calMonthLabel">2026年 12月</span>
               <button type="button" class="cal-nav-btn" id="nextMonth" aria-label="次の月">→</button>
             </div>
 
@@ -801,6 +827,61 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
     color: #666666;
   }
 
+  /* 駐車場のご案内（動画埋め込みセクション） */
+  .parking-guide-box {
+    margin-top: 56px;
+    padding-top: 48px;
+    border-top: 1px solid #e6e6e3;
+  }
+
+  .parking-guide-head {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+
+  .parking-guide-en {
+    font-family: "Cormorant Garamond", Georgia, serif;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    color: #6e776f;
+    margin: 0 0 6px;
+  }
+
+  .parking-guide-title {
+    font-family: "Shippori Mincho", serif;
+    font-size: 20px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    color: #2f3b32;
+    margin: 0 0 12px;
+  }
+
+  .parking-guide-desc {
+    font-size: 13px;
+    line-height: 1.8;
+    color: #666666;
+    max-width: 580px;
+    margin: 0 auto;
+  }
+
+  .parking-video-frame {
+    max-width: 680px;
+    margin: 0 auto;
+    border: 1px solid #e5e5e2;
+    background: #f5f5f3;
+    overflow: hidden;
+  }
+
+  .parking-video-frame video {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 460px;
+    object-fit: cover;
+    background: #1f1f1d;
+  }
+
   .form-wrapper {
     max-width: 680px;
     margin: 20px auto 0;
@@ -1232,7 +1313,7 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
 
   startFadeTimer();
 
-  // --- 2. カレンダー生成（当月・翌月のみ表示＋25日解禁ルール） ---
+  // --- 2. カレンダー生成（当月・翌月のみ表示＋25日解禁＋12月31日特別定休日） ---
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
@@ -1250,6 +1331,9 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
       ? new Date(nextMonthYear, nextMonthIndex + 1, 0)
       : new Date(currentYear, currentMonth + 1, 0);
   maxBookableDate.setHours(0, 0, 0, 0);
+
+  // 特別定休日リスト（YYYY-MM-DD）
+  const specialClosedDates = new Set(["2026-12-31"]);
 
   let viewYear = currentYear;
   let viewMonth = currentMonth;
@@ -1296,10 +1380,10 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
     Array.from({ length: lastDate }, (_, idx) => idx + 1).forEach((d) => {
       const cellDate = new Date(viewYear, viewMonth, d);
       const dayOfWeek = cellDate.getDay();
-      const isClosed = dayOfWeek === 2 || dayOfWeek === 3;
+      const dateStr = formatDate(viewYear, viewMonth, d);
+      const isClosed = dayOfWeek === 2 || dayOfWeek === 3 || specialClosedDates.has(dateStr);
       const isPast = today.getTime() > cellDate.getTime();
       const isBeyondRelease = cellDate.getTime() > maxBookableDate.getTime();
-      const dateStr = formatDate(viewYear, viewMonth, d);
 
       const btn = document.createElement("button");
       btn.type = "button";
