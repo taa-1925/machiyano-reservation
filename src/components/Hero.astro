@@ -30,6 +30,16 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 )}
 
+<!-- チョーク質感生成用の非表示SVGフィルタ -->
+<svg width="0" height="0" style="position: absolute; pointer-events: none;" aria-hidden="true">
+  <defs>
+    <filter id="chalk-texture" x="-5%" y="-20%" width="110%" height="140%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" result="noise" />
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.4" xChannelSelector="R" yChannelSelector="G" />
+    </filter>
+  </defs>
+</svg>
+
 <div class="machiya-root">
   <!-- 1. 最上部メインヒーロー -->
   <header class="hero-banner">
@@ -74,7 +84,7 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
   </header>
 
   <!-- 2. タイトル下のフルワイド自動フェードギャラリー（14枚・.JPG対応） -->
-  <section class="gallery-section reveal-side" aria-label="店舗写真ギャラリー">
+  <section class="gallery-section reveal-fade" aria-label="店舗写真ギャラリー">
     <div class="fade-stage" id="fadeStage">
       {gallerySlides.map((slide, index) => (
         <div
@@ -110,13 +120,18 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
     </div>
   </section>
 
-  <!-- 3. Access セクション（白背景・画面中央） -->
+  <!-- 3. Access ＆ 駐車場のご案内 セクション（薄いベージュ背景） -->
   <section class="access-section" aria-label="Access">
     <div class="access-container">
-      <h2 class="access-heading reveal-side">Access</h2>
+      <div class="section-title-wrap reveal-heading">
+        <span class="section-kicker">LOCATION &amp; INFO</span>
+        <h2 class="access-heading">
+          <span class="chalk-mark">Access</span>
+        </h2>
+      </div>
 
       <div class="access-grid">
-        <div class="map-box reveal-side" style="--delay: 0.2s;">
+        <div class="map-box reveal-side" style="--delay: 0.15s;">
           <iframe
             title="マチヤノオミセ 地図"
             src="https://maps.google.com/maps?q=三重県津市栗真町屋町792&t=&z=16&ie=UTF8&iwloc=&output=embed"
@@ -125,7 +140,7 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
           ></iframe>
         </div>
 
-        <div class="info-box reveal-side-right" style="--delay: 0.4s;">
+        <div class="info-box reveal-side-right" style="--delay: 0.3s;">
           <div class="info-group">
             <div class="info-line">
               <span class="info-label">OPEN</span>
@@ -178,16 +193,18 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
       </div>
 
       <!-- 3.5 駐車場のご案内（動画埋め込み） -->
-      <div class="parking-guide-box reveal-side" style="--delay: 0.25s;">
-        <div class="parking-guide-head">
-          <p class="parking-guide-en">Parking Guide</p>
-          <h3 class="parking-guide-title">駐車場のご案内</h3>
+      <div class="parking-guide-box">
+        <div class="parking-guide-head reveal-heading">
+          <span class="section-kicker">PARKING GUIDE</span>
+          <h3 class="parking-guide-title">
+            <span class="chalk-mark">駐車場のご案内</span>
+          </h3>
           <p class="parking-guide-desc">
             お車でお越しのお客様は、店舗敷地内・指定スペース（約8台）をご利用ください。道順や駐車位置は下記の案内動画をご参考ください。
           </p>
         </div>
 
-        <div class="parking-video-frame">
+        <div class="parking-video-frame reveal-fade" style="--delay: 0.2s;">
           <video
             src="/images/parking.mp4"
             autoplay
@@ -205,12 +222,18 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
     </div>
   </section>
 
-  <!-- 4. ご予約の流れ ＆ 5. 予約フォーム本体 -->
-  <main class="form-wrapper">
-    <section class="flow-section">
-      <h3 class="flow-heading reveal-side">Reservation Flow</h3>
+  <!-- 4. ご予約の流れ セクション（薄いベージュ背景） -->
+  <section class="flow-band" aria-label="Reservation Flow">
+    <div class="flow-inner">
+      <div class="section-title-wrap is-center reveal-heading">
+        <span class="section-kicker">HOW TO RESERVE</span>
+        <h3 class="flow-heading">
+          <span class="chalk-mark">Reservation Flow</span>
+        </h3>
+      </div>
+
       <div class="flow-list">
-        <div class="flow-item reveal-side" style="--delay: 0.15s;">
+        <div class="flow-item reveal-side" style="--delay: 0.1s;">
           <div class="flow-item-head">
             <span class="flow-step-num">01</span>
             <span class="flow-step-title">予約希望を送る</span>
@@ -220,7 +243,7 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
           </p>
         </div>
 
-        <div class="flow-item reveal-side" style="--delay: 0.35s;">
+        <div class="flow-item reveal-side" style="--delay: 0.25s;">
           <div class="flow-item-head">
             <span class="flow-step-num">02</span>
             <span class="flow-step-title">お店が確認します</span>
@@ -230,7 +253,7 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
           </p>
         </div>
 
-        <div class="flow-item reveal-side" style="--delay: 0.55s;">
+        <div class="flow-item reveal-side" style="--delay: 0.4s;">
           <div class="flow-item-head">
             <span class="flow-step-num">03</span>
             <span class="flow-step-title">確定の返事が届いたら予約完了</span>
@@ -240,9 +263,19 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
           </p>
         </div>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <section class="form-card reveal-side" style="--delay: 0.2s;">
+  <!-- 5. 予約フォーム本体（白背景でクリーンに際立たせる） -->
+  <main class="form-wrapper">
+    <div class="section-title-wrap is-center reveal-heading" style="margin-bottom: 32px;">
+      <span class="section-kicker">RESERVATION FORM</span>
+      <h2 class="form-section-heading">
+        <span class="chalk-mark">ご予約フォーム</span>
+      </h2>
+    </div>
+
+    <section class="form-card reveal-fade" style="--delay: 0.15s;">
       <form id="reservationForm" novalidate>
         <div class="form-block">
           <div class="block-head">
@@ -393,7 +426,7 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
     width: 100%;
     background-color: #ffffff;
     color: #2b2b2b;
-    padding-bottom: 96px;
+    padding-bottom: 104px;
     overflow-x: hidden;
     animation: pageFadeIn 1.4s ease-out forwards;
   }
@@ -407,28 +440,112 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
     }
   }
 
+  /* スクロール出現アニメーション各種 */
   .reveal-side {
     opacity: 0;
-    transform: translateX(-32px);
+    transform: translateX(-26px);
     transition:
-      opacity 1.8s cubic-bezier(0.16, 1, 0.3, 1) var(--delay, 0s),
-      transform 1.8s cubic-bezier(0.16, 1, 0.3, 1) var(--delay, 0s);
+      opacity 1.5s cubic-bezier(0.16, 1, 0.3, 1) var(--delay, 0s),
+      transform 1.5s cubic-bezier(0.16, 1, 0.3, 1) var(--delay, 0s);
   }
 
   .reveal-side-right {
     opacity: 0;
-    transform: translateX(32px);
+    transform: translateX(26px);
     transition:
-      opacity 1.8s cubic-bezier(0.16, 1, 0.3, 1) var(--delay, 0s),
-      transform 1.8s cubic-bezier(0.16, 1, 0.3, 1) var(--delay, 0s);
+      opacity 1.5s cubic-bezier(0.16, 1, 0.3, 1) var(--delay, 0s),
+      transform 1.5s cubic-bezier(0.16, 1, 0.3, 1) var(--delay, 0s);
+  }
+
+  .reveal-fade {
+    opacity: 0;
+    transform: translateY(18px);
+    transition:
+      opacity 1.4s cubic-bezier(0.16, 1, 0.3, 1) var(--delay, 0s),
+      transform 1.4s cubic-bezier(0.16, 1, 0.3, 1) var(--delay, 0s);
+  }
+
+  .reveal-heading {
+    opacity: 0;
+    transform: translateY(16px);
+    transition:
+      opacity 1.2s cubic-bezier(0.16, 1, 0.3, 1),
+      transform 1.2s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   .reveal-side.is-visible,
-  .reveal-side-right.is-visible {
+  .reveal-side-right.is-visible,
+  .reveal-fade.is-visible,
+  .reveal-heading.is-visible {
     opacity: 1;
-    transform: translateX(0);
+    transform: translate(0, 0);
   }
 
+  /* 見出し共通キッカー＆オレンジチョークマーカー */
+  .section-title-wrap {
+    margin-bottom: 36px;
+    text-align: center;
+  }
+
+  @media (min-width: 768px) {
+    .section-title-wrap:not(.is-center) {
+      text-align: left;
+    }
+  }
+
+  .section-kicker {
+    display: block;
+    font-family: "Cormorant Garamond", Georgia, serif;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.24em;
+    color: #8a7f70;
+    margin-bottom: 6px;
+  }
+
+  .chalk-mark {
+    position: relative;
+    display: inline-block;
+    padding: 0 6px 6px;
+    z-index: 1;
+  }
+
+  .chalk-mark::after {
+    content: "";
+    position: absolute;
+    left: -2px;
+    right: -2px;
+    bottom: 2px;
+    height: 9px;
+    z-index: -1;
+    border-radius: 3px 8px 4px 7px;
+    background:
+      radial-gradient(circle at 12% 40%, rgba(255, 255, 255, 0.42) 0 1px, transparent 1.5px),
+      radial-gradient(circle at 38% 70%, rgba(255, 255, 255, 0.38) 0 0.9px, transparent 1.4px),
+      radial-gradient(circle at 67% 30%, rgba(255, 255, 255, 0.45) 0 1.1px, transparent 1.6px),
+      radial-gradient(circle at 86% 65%, rgba(255, 255, 255, 0.35) 0 1px, transparent 1.5px),
+      linear-gradient(
+        92deg,
+        rgba(222, 118, 56, 0.62) 0%,
+        rgba(232, 134, 72, 0.72) 48%,
+        rgba(217, 110, 48, 0.56) 88%,
+        rgba(217, 110, 48, 0.28) 100%
+      );
+    filter: url(#chalk-texture);
+    transform: scaleX(0) rotate(-0.6deg);
+    transform-origin: left center;
+    opacity: 0;
+    transition:
+      transform 1.15s cubic-bezier(0.22, 1, 0.36, 1) 0.35s,
+      opacity 0.6s ease 0.35s;
+  }
+
+  .reveal-heading.is-visible .chalk-mark::after {
+    transform: scaleX(1) rotate(-0.6deg);
+    opacity: 1;
+  }
+
+  /* 1. ヒーローバナー */
   .hero-banner {
     position: relative;
     width: 100%;
@@ -589,6 +706,7 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
     }
   }
 
+  /* 2. ギャラリー */
   .gallery-section {
     position: relative;
     width: 100%;
@@ -696,10 +814,13 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
     transform: scale(1.3);
   }
 
+  /* 3. Access & 駐車場のご案内（薄いベージュ背景） */
   .access-section {
     width: 100%;
-    background-color: #ffffff;
-    padding: 80px 24px 64px;
+    background-color: #f7f4ee;
+    border-top: 1px solid #ebe5da;
+    border-bottom: 1px solid #ebe5da;
+    padding: 84px 24px 80px;
   }
 
   .access-container {
@@ -713,13 +834,11 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
     font-weight: 400;
     letter-spacing: 0.12em;
     color: #2f3b32;
-    margin: 0 0 40px;
-    text-align: center;
+    margin: 0;
   }
 
   @media (min-width: 768px) {
     .access-heading {
-      text-align: left;
       font-size: 42px;
     }
   }
@@ -741,9 +860,10 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
   .map-box {
     width: 100%;
     height: 300px;
-    border: 1px solid #e6e6e4;
+    border: 1px solid #dfd8cb;
+    background: #ffffff;
+    box-shadow: 0 10px 28px rgba(45, 38, 28, 0.05);
     overflow: hidden;
-    background: #f7f7f5;
   }
 
   @media (min-width: 768px) {
@@ -766,7 +886,7 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
 
   .info-group {
     padding: 20px 0;
-    border-top: 1px solid #e2e2df;
+    border-top: 1px solid #ded7ca;
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -787,7 +907,7 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
     font-size: 13px;
     font-weight: 600;
     letter-spacing: 0.14em;
-    color: #6e776f;
+    color: #776f62;
   }
 
   .info-value {
@@ -816,51 +936,47 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
     text-decoration: none;
     border-bottom: 1px solid #2f3b32;
     padding-bottom: 1px;
+    transition: opacity 0.2s ease;
+  }
+
+  .gmap-link:hover {
+    opacity: 0.7;
   }
 
   .info-footer-note {
     margin: 0;
     padding-top: 20px;
-    border-top: 1px solid #e2e2df;
+    border-top: 1px solid #ded7ca;
     font-size: 12.5px;
     line-height: 1.9;
-    color: #666666;
+    color: #615d56;
   }
 
   /* 駐車場のご案内（動画埋め込みセクション） */
   .parking-guide-box {
-    margin-top: 56px;
-    padding-top: 48px;
-    border-top: 1px solid #e6e6e3;
+    margin-top: 64px;
+    padding-top: 56px;
+    border-top: 1px solid #ded7ca;
   }
 
   .parking-guide-head {
     text-align: center;
-    margin-bottom: 24px;
-  }
-
-  .parking-guide-en {
-    font-family: "Cormorant Garamond", Georgia, serif;
-    font-size: 14px;
-    font-weight: 500;
-    letter-spacing: 0.18em;
-    color: #6e776f;
-    margin: 0 0 6px;
+    margin-bottom: 28px;
   }
 
   .parking-guide-title {
     font-family: "Shippori Mincho", serif;
-    font-size: 20px;
+    font-size: 22px;
     font-weight: 500;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.16em;
     color: #2f3b32;
-    margin: 0 0 12px;
+    margin: 0 0 14px;
   }
 
   .parking-guide-desc {
     font-size: 13px;
-    line-height: 1.8;
-    color: #666666;
+    line-height: 1.85;
+    color: #615d56;
     max-width: 580px;
     margin: 0 auto;
   }
@@ -868,9 +984,10 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
   .parking-video-frame {
     max-width: 680px;
     margin: 0 auto;
-    border: 1px solid #e5e5e2;
-    background: #f5f5f3;
-    overflow: hidden;
+    border: 1px solid #dfd8cb;
+    background: #ffffff;
+    padding: 8px;
+    box-shadow: 0 12px 32px rgba(45, 38, 28, 0.06);
   }
 
   .parking-video-frame video {
@@ -882,36 +999,39 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
     background: #1f1f1d;
   }
 
-  .form-wrapper {
-    max-width: 680px;
-    margin: 20px auto 0;
-    padding: 0 20px;
+  /* 4. ご予約の流れ（薄いベージュ帯セクション） */
+  .flow-band {
+    width: 100%;
+    background-color: #f7f4ee;
+    border-bottom: 1px solid #ebe5da;
+    padding: 72px 20px 76px;
   }
 
-  .flow-section {
-    margin-bottom: 44px;
+  .flow-inner {
+    max-width: 680px;
+    margin: 0 auto;
   }
 
   .flow-heading {
     font-family: "Cormorant Garamond", serif;
-    font-size: 26px;
+    font-size: 30px;
     font-weight: 400;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.12em;
     color: #2f3b32;
-    text-align: center;
-    margin: 0 0 24px;
+    margin: 0;
   }
 
   .flow-list {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 16px;
   }
 
   .flow-item {
-    border: 1px solid #eaeae7;
-    background: #fcfcfb;
-    padding: 18px 22px;
+    border: 1px solid #e3ddd0;
+    background: #ffffff;
+    padding: 20px 24px;
+    box-shadow: 0 6px 20px rgba(45, 38, 28, 0.03);
   }
 
   .flow-item-head {
@@ -923,15 +1043,15 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
 
   .flow-step-num {
     font-family: "Cormorant Garamond", serif;
-    font-size: 18px;
+    font-size: 19px;
     font-weight: 600;
-    color: #6e776f;
+    color: #d97336;
     letter-spacing: 0.08em;
   }
 
   .flow-step-title {
     font-family: "Shippori Mincho", serif;
-    font-size: 15px;
+    font-size: 15.5px;
     font-weight: 500;
     color: #2b2b2b;
   }
@@ -939,19 +1059,36 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
   .flow-item-desc {
     margin: 0;
     font-size: 13px;
-    line-height: 1.75;
-    color: #666666;
+    line-height: 1.8;
+    color: #615d56;
+  }
+
+  /* 5. 予約フォーム本体（白背景） */
+  .form-wrapper {
+    max-width: 680px;
+    margin: 72px auto 0;
+    padding: 0 20px;
+  }
+
+  .form-section-heading {
+    font-family: "Shippori Mincho", serif;
+    font-size: 24px;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    color: #2f3b32;
+    margin: 0;
   }
 
   .form-card {
-    border: 1px solid #e5e5e2;
+    border: 1px solid #e5e1d8;
     background: #ffffff;
-    padding: 32px 24px;
+    padding: 36px 24px;
+    box-shadow: 0 14px 38px rgba(45, 38, 28, 0.05);
   }
 
   @media (min-width: 768px) {
     .form-card {
-      padding: 40px 36px;
+      padding: 44px 40px;
     }
   }
 
@@ -1037,7 +1174,11 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
     color: #2b2b2b;
     cursor: pointer;
     font-size: 14px;
-    transition: opacity 0.2s ease;
+    transition: opacity 0.2s ease, background-color 0.2s ease;
+  }
+
+  .cal-nav-btn:hover:not(:disabled) {
+    background: #f7f4ee;
   }
 
   .cal-nav-btn:disabled {
@@ -1079,6 +1220,10 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
     color: #2b2b2b;
     padding: 0;
     transition: background-color 0.2s ease;
+  }
+
+  :global(.cal-day:hover:not(.disabled):not(.selected)) {
+    background: #f7f4ee;
   }
 
   :global(.cal-day.today) {
@@ -1161,6 +1306,10 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
     transition: all 0.2s ease;
   }
 
+  .time-btn:hover:not(.active) {
+    background: #f7f4ee;
+  }
+
   .time-btn.active {
     background: #2f3b32;
     color: #ffffff;
@@ -1198,6 +1347,13 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
     font-size: 14px;
     color: #2b2b2b;
     font-family: inherit;
+    transition: border-color 0.2s ease;
+  }
+
+  .field-col input:focus,
+  .field-col select:focus {
+    outline: none;
+    border-color: #2f3b32;
   }
 
   .form-msg {
@@ -1233,11 +1389,11 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
     font-weight: 500;
     letter-spacing: 0.14em;
     cursor: pointer;
-    transition: opacity 0.2s ease;
+    transition: opacity 0.2s ease, transform 0.2s ease;
   }
 
   .submit-action:hover {
-    opacity: 0.9;
+    opacity: 0.92;
   }
 
   .submit-action:disabled {
@@ -1247,8 +1403,10 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
 </style>
 
 <script is:inline>
-  // --- 0. スクロール連動のゆったり横フェードイン演出 ---
-  const revealTargets = document.querySelectorAll(".reveal-side, .reveal-side-right");
+  // --- 0. スクロール連動のフェードイン＆チョークマーカー演出 ---
+  const revealTargets = document.querySelectorAll(
+    ".reveal-side, .reveal-side-right, .reveal-fade, .reveal-heading"
+  );
   if ("IntersectionObserver" in window) {
     const observer = new IntersectionObserver(
       (entries) => {
@@ -1259,7 +1417,7 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
           }
         });
       },
-      { threshold: 0.1 }
+      { threshold: 0.12 }
     );
     revealTargets.forEach((el) => observer.observe(el));
   } else {
@@ -1321,18 +1479,15 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
   const currentMonth = today.getMonth();
   const currentDay = today.getDate();
 
-  // 翌月の年・月を計算
   const nextMonthYear = currentMonth === 11 ? currentYear + 1 : currentYear;
   const nextMonthIndex = (currentMonth + 1) % 12;
 
-  // 予約可能上限日：当月24日までは当月末まで、25日以降は翌月末まで
   const maxBookableDate =
     currentDay >= 25
       ? new Date(nextMonthYear, nextMonthIndex + 1, 0)
       : new Date(currentYear, currentMonth + 1, 0);
   maxBookableDate.setHours(0, 0, 0, 0);
 
-  // 特別定休日リスト（YYYY-MM-DD）
   const specialClosedDates = new Set(["2026-12-31"]);
 
   let viewYear = currentYear;
@@ -1362,7 +1517,6 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
     calMonthLabel.textContent = `${viewYear}年 ${viewMonth + 1}月`;
     calendarGrid.innerHTML = "";
 
-    // 表示範囲は当月と翌月のみに制限
     if (prevMonthBtn) {
       prevMonthBtn.disabled = isCurrentMonthView();
     }
