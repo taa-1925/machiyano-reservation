@@ -982,20 +982,24 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
   }
 
   .parking-video-frame {
-    max-width: 680px;
+    width: 100%;
+    max-width: 340px; /* リール動画が美しく大きく見える縦型サイズ */
+    aspect-ratio: 9 / 16;
     margin: 0 auto;
     border: 1px solid #dfd8cb;
-    background: #ffffff;
-    padding: 8px;
-    box-shadow: 0 12px 32px rgba(45, 38, 28, 0.06);
+    border-radius: 14px;
+    background: #1f1f1d;
+    padding: 6px;
+    box-shadow: 0 14px 36px rgba(45, 38, 28, 0.08);
+    overflow: hidden;
   }
 
   .parking-video-frame video {
     display: block;
     width: 100%;
-    height: auto;
-    max-height: 460px;
-    object-fit: cover;
+    height: 100%;
+    border-radius: 10px;
+    object-fit: cover; /* 余白をなくして枠いっぱいに表示 */
     background: #1f1f1d;
   }
 
