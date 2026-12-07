@@ -49,14 +49,14 @@ export const POST: APIRoute = async ({ request }) => {
       );
     }
 
-    if (!/^\d{4}-\d{2}-\d{2}.test/.test(date) || !["10:30", "11:00"].includes(time)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !["10:30", "11:00"].includes(time)) {
       return new Response(
         JSON.stringify({ error: "日付または時間の指定が正しくありません。" }),
         { status: 400, headers: { "Content-Type": "application/json" } }
       );
     }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+.test/.test(email)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return new Response(
         JSON.stringify({ error: "正しいメールアドレスを入力してください。" }),
         { status: 400, headers: { "Content-Type": "application/json" } }
