@@ -30,7 +30,6 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 )}
 
-<!-- チョーク質感生成用の非表示SVGフィルタ -->
 <svg width="0" height="0" style="position: absolute; pointer-events: none;" aria-hidden="true">
   <defs>
     <filter id="chalk-texture" x="-5%" y="-20%" width="110%" height="140%">
@@ -83,7 +82,7 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
     </div>
   </header>
 
-  <!-- 2. タイトル下のフルワイド自動フェードギャラリー（14枚・.JPG対応） -->
+  <!-- 2. タイトル下のフルワイド自動フェードギャラリー -->
   <section class="gallery-section reveal-fade" aria-label="店舗写真ギャラリー">
     <div class="fade-stage" id="fadeStage">
       {gallerySlides.map((slide, index) => (
@@ -99,14 +98,12 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
         </div>
       ))}
 
-      <!-- 右下の円形ページ番号バッジ -->
       <div class="circle-counter" aria-live="polite">
         <span class="counter-current" id="counterCurrent">1</span>
         <span class="counter-sep">/</span>
         <span class="counter-total">{gallerySlides.length}</span>
       </div>
 
-      <!-- 下部ドットナビ（14枚対応） -->
       <div class="fade-dots" id="fadeDots">
         {gallerySlides.map((_, index) => (
           <button
@@ -192,7 +189,7 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
         </div>
       </div>
 
-      <!-- 3.5 駐車場のご案内（動画埋め込み） -->
+      <!-- 3.5 駐車場のご案内（YouTube限定公開動画埋め込み） -->
       <div class="parking-guide-box">
         <div class="parking-guide-head reveal-heading">
           <span class="section-kicker">PARKING GUIDE</span>
@@ -254,14 +251,14 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
             <span class="flow-step-title">確定の返事が届いたら予約完了</span>
           </div>
           <p class="flow-item-desc">
-            お店から確定メールが届き次第、予約成立となります。返信がない場合はお手数ですがお電話またはメールにて再度ご連絡ください。
+            お店から確定メールが届き次第、予約成立となります。返信がない場合はお手数ですがメールまたはInstagramにて再度ご連絡ください。
           </p>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- 5. 予約フォーム本体（白背景でクリーンに際立たせる） -->
+  <!-- 5. 予約フォーム本体（白背景） -->
   <main class="form-wrapper">
     <div class="section-title-wrap is-center reveal-heading" style="margin-bottom: 32px;">
       <span class="section-kicker">RESERVATION FORM</span>
@@ -272,6 +269,7 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
 
     <section class="form-card reveal-fade" style="--delay: 0.15s;">
       <form id="reservationForm" novalidate>
+        <!-- STEP 1: カレンダー（線仕切り＋○△×表示） -->
         <div class="form-block">
           <div class="block-head">
             <span class="block-label">ご希望日</span>
@@ -279,7 +277,7 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
           </div>
           <p class="step-sub">STEP 1</p>
           <p class="step-help">
-            定休日（火・水・12月31日）と過去の日付は選べません。不定休の日は、確認の返事の際にお知らせします。
+            定休日（火・水・12月31日）と満席の日・過去の日付は選べません。日付を押すと下の時間枠の空き状況が表示されます。
           </p>
 
           <div class="calendar-panel">
@@ -289,15 +287,18 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
               <button type="button" class="cal-nav-btn" id="nextMonth" aria-label="次の月">→</button>
             </div>
 
-            <div class="cal-weekdays">
-              <span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span>
+            <div class="cal-table-wrap">
+              <div class="cal-weekdays">
+                <span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span>
+              </div>
+              <div class="cal-days" id="calendarGrid"></div>
             </div>
-            <div class="cal-days" id="calendarGrid"></div>
 
             <div class="cal-legend">
-              <span><i class="lg-box is-open"></i>選択できます</span>
-              <span><i class="lg-box is-closed"></i>定休日・選択不可</span>
-              <span><i class="lg-box is-selected"></i>選択中</span>
+              <span><strong class="sym-open">○</strong> 両枠空きあり</span>
+              <span><strong class="sym-tri">△</strong> 残り1枠</span>
+              <span><strong class="sym-full">×</strong> 満席・受付終了</span>
+              <span><span class="sym-closed">休</span> 定休日</span>
             </div>
 
             <p class="cal-release-note">
@@ -307,19 +308,31 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
           <input type="hidden" id="selectedDate" name="date" required />
         </div>
 
+        <!-- STEP 2: ご来店時間（選んだ日の ○ / × をリアルタイム表示） -->
         <div class="form-block">
           <div class="block-head">
             <span class="block-label">ご来店時間</span>
             <span class="req-pill">必須</span>
           </div>
           <p class="step-sub">STEP 2</p>
+          <p class="time-target-date" id="timeTargetLabel">
+            先に上のカレンダーからご希望日を選択してください
+          </p>
+
           <div class="time-grid" id="timeChoices">
-            <button type="button" class="time-btn" data-value="10:30">10:30</button>
-            <button type="button" class="time-btn" data-value="11:00">11:00</button>
+            <button type="button" class="time-btn" data-value="10:30" disabled>
+              <span class="time-val">10:30</span>
+              <span class="time-status" data-status-for="10:30">-</span>
+            </button>
+            <button type="button" class="time-btn" data-value="11:00" disabled>
+              <span class="time-val">11:00</span>
+              <span class="time-status" data-status-for="11:00">-</span>
+            </button>
           </div>
           <input type="hidden" id="selectedTime" name="time" required />
         </div>
 
+        <!-- STEP 3: ご利用人数・お席のご希望 -->
         <div class="form-block">
           <div class="block-head">
             <span class="block-label">ご利用人数・お席のご希望</span>
@@ -349,6 +362,7 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
           </div>
         </div>
 
+        <!-- STEP 4: お客様情報 -->
         <div class="form-block">
           <div class="block-head">
             <span class="block-label">お客様情報</span>
@@ -380,6 +394,25 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
           </div>
         </div>
 
+        <!-- STEP 5: ご要望・ご感想（自由記述・任意） -->
+        <div class="form-block">
+          <div class="block-head">
+            <span class="block-label">ご要望・メッセージ</span>
+            <span class="opt-pill">任意</span>
+          </div>
+          <p class="step-sub">STEP 5</p>
+          <div class="field-col">
+            <label for="guestMessage">アレルギー・お子様連れ・ご感想やご要望などがございましたら自由にご記入ください。</label>
+            <textarea
+              id="guestMessage"
+              name="message"
+              rows="4"
+              maxlength="500"
+              placeholder="例：ベビーカーで伺います / 前回のデザートがとても美味しかったです など"
+            ></textarea>
+          </div>
+        </div>
+
         <p id="formMessage" class="form-msg" role="alert"></p>
 
         {turnstileSiteKey && (
@@ -391,6 +424,35 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
         <button type="submit" class="submit-action" id="submitBtn">
           この内容で予約希望を送る
         </button>
+
+        <!-- キャンセル・お問い合わせの2択案内 -->
+        <div class="cancel-notice-box">
+          <p class="cancel-notice-title">ご予約のキャンセル・変更について</p>
+          <p class="cancel-notice-desc">
+            送信後にご予約をキャンセル・変更される場合は、下記いずれかの窓口までお名前と予約日時をお知らせください。
+          </p>
+          <div class="cancel-action-grid">
+            <a
+              href="mailto:machiyano.backoffice@gmail.com?subject=%E3%80%90%E3%83%9E%E3%83%81%E3%83%A4%E3%83%8E%E3%82%AA%E3%83%9F%E3%82%BB%E3%80%91%E3%81%94%E4%BA%88%E7%B4%84%E3%82%AD%E3%83%A3%E3%83%B3%E3%82%BB%E3%83%AB%E3%83%BB%E5%A4%89%E6%9B%B4%E3%81%AE%E3%81%94%E9%80%A3%E7%B5%A1"
+              class="cancel-link-btn"
+            >
+              <span class="cancel-btn-kicker">MAIL</span>
+              <span class="cancel-btn-main">メールで連絡する</span>
+              <span class="cancel-btn-sub">machiyano.backoffice@gmail.com</span>
+            </a>
+
+            <a
+              href="https://www.instagram.com/machiyano.backoffice?hvrq=MWNzZ2szazRmejRrdg%3D%3D&utm_source=qr"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="cancel-link-btn"
+            >
+              <span class="cancel-btn-kicker">INSTAGRAM DM</span>
+              <span class="cancel-btn-main">Instagramで連絡する</span>
+              <span class="cancel-btn-sub">@machiyano.backoffice</span>
+            </a>
+          </div>
+        </div>
       </form>
     </section>
   </main>
@@ -427,15 +489,10 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
   }
 
   @keyframes pageFadeIn {
-    0% {
-      opacity: 0;
-    }
-    100% {
-      opacity: 1;
-    }
+    0% { opacity: 0; }
+    100% { opacity: 1; }
   }
 
-  /* スクロール出現アニメーション各種 */
   .reveal-side {
     opacity: 0;
     transform: translateX(-26px);
@@ -476,7 +533,6 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
     transform: translate(0, 0);
   }
 
-  /* 見出し共通キッカー＆オレンジチョークマーカー */
   .section-title-wrap {
     margin-bottom: 36px;
     text-align: center;
@@ -553,9 +609,7 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
   }
 
   @media (min-width: 768px) {
-    .hero-banner {
-      height: 500px;
-    }
+    .hero-banner { height: 500px; }
   }
 
   .hero-ig-link {
@@ -643,9 +697,7 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
   }
 
   @media (min-width: 768px) {
-    .hero-title-ja {
-      font-size: 34px;
-    }
+    .hero-title-ja { font-size: 34px; }
   }
 
   .hero-divider {
@@ -669,36 +721,18 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
   }
 
   @keyframes heroSlideIn {
-    0% {
-      opacity: 0.35;
-      transform: scale(1.04) translateX(18px);
-    }
-    100% {
-      opacity: 1;
-      transform: scale(1) translateX(0);
-    }
+    0% { opacity: 0.35; transform: scale(1.04) translateX(18px); }
+    100% { opacity: 1; transform: scale(1) translateX(0); }
   }
 
   @keyframes slideFadeLeft {
-    0% {
-      opacity: 0;
-      transform: translateX(-26px);
-    }
-    100% {
-      opacity: 0.96;
-      transform: translateX(0);
-    }
+    0% { opacity: 0; transform: translateX(-26px); }
+    100% { opacity: 0.96; transform: translateX(0); }
   }
 
   @keyframes expandLine {
-    0% {
-      opacity: 0;
-      transform: scaleX(0);
-    }
-    100% {
-      opacity: 1;
-      transform: scaleX(1);
-    }
+    0% { opacity: 0; transform: scaleX(0); }
+    100% { opacity: 1; transform: scaleX(1); }
   }
 
   /* 2. ギャラリー */
@@ -717,9 +751,7 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
   }
 
   @media (min-width: 768px) {
-    .fade-stage {
-      height: 540px;
-    }
+    .fade-stage { height: 540px; }
   }
 
   .fade-slide {
@@ -765,20 +797,9 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
     letter-spacing: 0.02em;
   }
 
-  .counter-current {
-    font-size: 17px;
-    font-weight: 500;
-  }
-
-  .counter-sep {
-    font-size: 12px;
-    opacity: 0.7;
-  }
-
-  .counter-total {
-    font-size: 12px;
-    opacity: 0.85;
-  }
+  .counter-current { font-size: 17px; font-weight: 500; }
+  .counter-sep { font-size: 12px; opacity: 0.7; }
+  .counter-total { font-size: 12px; opacity: 0.85; }
 
   .fade-dots {
     position: absolute;
@@ -833,9 +854,7 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
   }
 
   @media (min-width: 768px) {
-    .access-heading {
-      font-size: 42px;
-    }
+    .access-heading { font-size: 42px; }
   }
 
   .access-grid {
@@ -862,9 +881,7 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
   }
 
   @media (min-width: 768px) {
-    .map-box {
-      height: 360px;
-    }
+    .map-box { height: 360px; }
   }
 
   .map-box iframe {
@@ -874,10 +891,7 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
     display: block;
   }
 
-  .info-box {
-    display: flex;
-    flex-direction: column;
-  }
+  .info-box { display: flex; flex-direction: column; }
 
   .info-group {
     padding: 20px 0;
@@ -905,11 +919,7 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
     color: #776f62;
   }
 
-  .info-value {
-    color: #2b2b2b;
-    font-weight: 400;
-  }
-
+  .info-value { color: #2b2b2b; font-weight: 400; }
   .info-value small {
     display: inline-block;
     margin-left: 6px;
@@ -918,9 +928,7 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
     font-weight: 300;
   }
 
-  .addr-p {
-    margin: 0 0 6px;
-  }
+  .addr-p { margin: 0 0 6px; }
 
   .gmap-link {
     display: inline-block;
@@ -934,9 +942,7 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
     transition: opacity 0.2s ease;
   }
 
-  .gmap-link:hover {
-    opacity: 0.7;
-  }
+  .gmap-link:hover { opacity: 0.7; }
 
   .info-footer-note {
     margin: 0;
@@ -947,7 +953,6 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
     color: #615d56;
   }
 
-  /* 駐車場のご案内（動画埋め込みセクション） */
   .parking-guide-box {
     margin-top: 64px;
     padding-top: 56px;
@@ -978,7 +983,7 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
 
   .parking-video-frame {
     width: 100%;
-    max-width: 340px; /* リール動画が美しく大きく見える縦型サイズ */
+    max-width: 340px;
     aspect-ratio: 9 / 16;
     margin: 0 auto;
     border: 1px solid #dfd8cb;
@@ -989,16 +994,7 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
     overflow: hidden;
   }
 
-  .parking-video-frame video {
-    display: block;
-    width: 100%;
-    height: 100%;
-    border-radius: 10px;
-    object-fit: cover; /* 余白をなくして枠いっぱいに表示 */
-    background: #1f1f1d;
-  }
-
-  /* 4. ご予約の流れ（薄いベージュ帯セクション） */
+  /* 4. ご予約の流れ（薄いベージュ帯） */
   .flow-band {
     width: 100%;
     background-color: #f7f4ee;
@@ -1062,7 +1058,7 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
     color: #615d56;
   }
 
-  /* 5. 予約フォーム本体（白背景） */
+  /* 5. 予約フォーム本体 */
   .form-wrapper {
     max-width: 680px;
     margin: 72px auto 0;
@@ -1086,9 +1082,7 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
   }
 
   @media (min-width: 768px) {
-    .form-card {
-      padding: 44px 40px;
-    }
+    .form-card { padding: 44px 40px; }
   }
 
   .form-block {
@@ -1157,18 +1151,19 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
     line-height: 1.65;
   }
 
+  /* カレンダー（各日を線で仕切るグリッドテーブルデザイン） */
   .cal-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 16px;
+    margin-bottom: 14px;
   }
 
   .cal-nav-btn {
     width: 34px;
     height: 34px;
     border-radius: 50%;
-    border: 1px solid #e0e0dc;
+    border: 1px solid #dcd7cc;
     background: #ffffff;
     color: #2b2b2b;
     cursor: pointer;
@@ -1176,49 +1171,68 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
     transition: opacity 0.2s ease, background-color 0.2s ease;
   }
 
-  .cal-nav-btn:hover:not(:disabled) {
-    background: #f7f4ee;
-  }
-
-  .cal-nav-btn:disabled {
-    opacity: 0.28;
-    cursor: not-allowed;
-  }
+  .cal-nav-btn:hover:not(:disabled) { background: #f7f4ee; }
+  .cal-nav-btn:disabled { opacity: 0.28; cursor: not-allowed; }
 
   .cal-title {
     font-family: "Shippori Mincho", serif;
-    font-size: 16px;
+    font-size: 17px;
     font-weight: 500;
     letter-spacing: 0.08em;
   }
 
-  .cal-weekdays,
-  .cal-days {
-    display: grid;
-    grid-template-columns: repeat(7, 1fr);
-    text-align: center;
-    gap: 4px;
+  .cal-table-wrap {
+    border-top: 1px solid #d8d3c8;
+    border-left: 1px solid #d8d3c8;
+    background: #ffffff;
   }
 
   .cal-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    text-align: center;
+    background: #f7f4ee;
     font-size: 12px;
-    color: #777777;
-    margin-bottom: 8px;
+    font-weight: 500;
+    color: #5c5850;
+  }
+
+  .cal-weekdays span {
+    padding: 9px 0;
+    border-right: 1px solid #d8d3c8;
+    border-bottom: 1px solid #d8d3c8;
+  }
+
+  .cal-weekdays span:first-child { color: #9e473b; }
+  .cal-weekdays span:last-child { color: #3c5a78; }
+
+  .cal-days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+  }
+
+  :global(.cal-empty-cell) {
+    min-height: 58px;
+    border-right: 1px solid #d8d3c8;
+    border-bottom: 1px solid #d8d3c8;
+    background: #faf9f6;
   }
 
   :global(.cal-day) {
-    height: 46px;
-    border: 1px solid transparent;
-    background: transparent;
+    min-height: 58px;
+    border: none;
+    border-right: 1px solid #d8d3c8;
+    border-bottom: 1px solid #d8d3c8;
+    background: #ffffff;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    font-size: 14px;
+    gap: 3px;
     cursor: pointer;
     color: #2b2b2b;
-    padding: 0;
-    transition: background-color 0.2s ease;
+    padding: 6px 2px;
+    transition: background-color 0.18s ease, color 0.18s ease;
   }
 
   :global(.cal-day:hover:not(.disabled):not(.selected)) {
@@ -1226,33 +1240,63 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
   }
 
   :global(.cal-day.today) {
-    border-color: #9aa39b;
+    box-shadow: inset 0 0 0 1.5px #8a968c;
   }
 
   :global(.cal-day.selected) {
     background: #2f3b32;
     color: #ffffff;
-    font-weight: 500;
   }
 
   :global(.cal-day.disabled) {
-    color: #c4c4c0;
+    background: #f6f5f2;
+    color: #b5b3ad;
     cursor: not-allowed;
   }
 
-  :global(.cal-day .closed-tag) {
-    font-size: 9px;
-    line-height: 1;
-    margin-top: 2px;
+  :global(.cal-day .day-num) {
+    font-size: 13.5px;
+    font-weight: 500;
+    line-height: 1.1;
+  }
+
+  :global(.cal-day .slot-mark) {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+
+  :global(.cal-day .slot-mark.is-open) { color: #2f6b43; }
+  :global(.cal-day .slot-mark.is-tri) { color: #d97336; }
+  :global(.cal-day .slot-mark.is-full) { color: #9e473b; }
+  :global(.cal-day .slot-mark.is-closed) {
+    font-size: 10px;
+    font-weight: 400;
+    color: #9e9b93;
+  }
+
+  :global(.cal-day.selected .slot-mark) {
+    color: #ffffff !important;
   }
 
   .cal-legend {
     display: flex;
     flex-wrap: wrap;
-    gap: 16px;
-    font-size: 11px;
-    color: #666666;
+    gap: 14px 18px;
+    font-size: 11.5px;
+    color: #555555;
     margin-top: 14px;
+  }
+
+  .sym-open { color: #2f6b43; font-weight: 600; }
+  .sym-tri { color: #d97336; font-weight: 600; }
+  .sym-full { color: #9e473b; font-weight: 600; }
+  .sym-closed {
+    display: inline-block;
+    padding: 0 4px;
+    background: #efede8;
+    color: #777777;
+    font-size: 10px;
   }
 
   .cal-release-note {
@@ -1264,26 +1308,12 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
     color: #5f6860;
   }
 
-  .lg-box {
-    display: inline-block;
-    width: 10px;
-    height: 10px;
-    margin-right: 5px;
-    vertical-align: middle;
-  }
-
-  .lg-box.is-open {
-    border: 1px solid #cccccc;
-    background: #ffffff;
-  }
-
-  .lg-box.is-closed {
-    border: 1px dashed #cccccc;
-    background: #f5f5f3;
-  }
-
-  .lg-box.is-selected {
-    background: #2f3b32;
+  /* STEP 2 時間選択（○ / × 表示連動） */
+  .time-target-date {
+    font-size: 12.5px;
+    color: #5f6860;
+    margin: 0 0 12px;
+    font-weight: 400;
   }
 
   .time-grid {
@@ -1293,19 +1323,34 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
   }
 
   .time-btn {
-    padding: 13px;
+    padding: 14px 12px;
     border: 1px solid #dcdcd8;
     background: #ffffff;
-    font-family: "Cormorant Garamond", serif;
-    font-size: 18px;
-    font-weight: 500;
-    letter-spacing: 0.08em;
     color: #2b2b2b;
     cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
     transition: all 0.2s ease;
   }
 
-  .time-btn:hover:not(.active) {
+  .time-btn .time-val {
+    font-family: "Cormorant Garamond", serif;
+    font-size: 20px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+  }
+
+  .time-btn .time-status {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .time-btn .time-status.is-ok { color: #2f6b43; }
+  .time-btn .time-status.is-ng { color: #9e473b; }
+
+  .time-btn:hover:not(:disabled):not(.active) {
     background: #f7f4ee;
   }
 
@@ -1313,6 +1358,17 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
     background: #2f3b32;
     color: #ffffff;
     border-color: #2f3b32;
+  }
+
+  .time-btn.active .time-status {
+    color: #ffffff;
+  }
+
+  .time-btn:disabled {
+    background: #f5f4f0;
+    color: #b0aea8;
+    border-color: #e5e3dd;
+    cursor: not-allowed;
   }
 
   .select-grid {
@@ -1336,10 +1392,12 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
   .field-col label {
     font-size: 12px;
     color: #666666;
+    line-height: 1.55;
   }
 
   .field-col input,
-  .field-col select {
+  .field-col select,
+  .field-col textarea {
     padding: 12px 14px;
     border: 1px solid #dcdcd8;
     background: #ffffff;
@@ -1349,8 +1407,15 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
     transition: border-color 0.2s ease;
   }
 
+  .field-col textarea {
+    resize: vertical;
+    min-height: 96px;
+    line-height: 1.7;
+  }
+
   .field-col input:focus,
-  .field-col select:focus {
+  .field-col select:focus,
+  .field-col textarea:focus {
     outline: none;
     border-color: #2f3b32;
   }
@@ -1362,14 +1427,8 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
     min-height: 20px;
   }
 
-  .form-msg.error {
-    color: #9e473b;
-  }
-
-  .form-msg.success {
-    color: #2f3b32;
-    font-weight: 500;
-  }
+  .form-msg.error { color: #9e473b; }
+  .form-msg.success { color: #2f3b32; font-weight: 500; }
 
   .turnstile-wrap {
     margin-bottom: 18px;
@@ -1388,16 +1447,90 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
     font-weight: 500;
     letter-spacing: 0.14em;
     cursor: pointer;
-    transition: opacity 0.2s ease, transform 0.2s ease;
+    transition: opacity 0.2s ease;
   }
 
-  .submit-action:hover {
-    opacity: 0.92;
+  .submit-action:hover { opacity: 0.92; }
+  .submit-action:disabled { opacity: 0.5; cursor: wait; }
+
+  /* キャンセル・変更連絡の2択ボックス */
+  .cancel-notice-box {
+    margin-top: 32px;
+    padding: 22px 20px;
+    background: #f7f4ee;
+    border: 1px solid #e3ddd0;
   }
 
-  .submit-action:disabled {
-    opacity: 0.5;
-    cursor: wait;
+  .cancel-notice-title {
+    font-family: "Shippori Mincho", serif;
+    font-size: 14.5px;
+    font-weight: 600;
+    color: #2f3b32;
+    margin: 0 0 8px;
+    text-align: center;
+  }
+
+  .cancel-notice-desc {
+    font-size: 12px;
+    line-height: 1.75;
+    color: #615d56;
+    margin: 0 0 16px;
+    text-align: center;
+  }
+
+  .cancel-action-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  @media (min-width: 600px) {
+    .cancel-action-grid {
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+  }
+
+  .cancel-link-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 14px 12px;
+    background: #ffffff;
+    border: 1px solid #d5cec0;
+    text-decoration: none;
+    color: #2b2b2b;
+    transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .cancel-link-btn:hover {
+    border-color: #2f3b32;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(45, 38, 28, 0.06);
+  }
+
+  .cancel-btn-kicker {
+    font-family: "Cormorant Garamond", serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    color: #d97336;
+    margin-bottom: 3px;
+  }
+
+  .cancel-btn-main {
+    font-family: "Shippori Mincho", serif;
+    font-size: 14px;
+    font-weight: 500;
+    color: #2f3b32;
+    margin-bottom: 3px;
+  }
+
+  .cancel-btn-sub {
+    font-size: 11px;
+    color: #777777;
+    word-break: break-all;
   }
 </style>
 
@@ -1423,7 +1556,7 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
     revealTargets.forEach((el) => el.classList.add("is-visible"));
   }
 
-  // --- 1. クロスフェード自動切り替えギャラリー（14枚対応） ---
+  // --- 1. クロスフェード自動切り替えギャラリー ---
   const slides = document.querySelectorAll("#fadeStage .fade-slide");
   const dots = document.querySelectorAll("#fadeDots .dot");
   const counterCurrent = document.getElementById("counterCurrent");
@@ -1470,7 +1603,26 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
 
   startFadeTimer();
 
-  // --- 2. カレンダー生成（当月・翌月のみ表示＋25日解禁＋12月31日特別定休日） ---
+  // --- 2. 予約済み枠データの保持＆取得 ---
+  const bookedSlots = new Set(); // "YYYY-MM-DD_10:30" の形式で保持
+
+  async function fetchBookedSlots() {
+    try {
+      const res = await fetch("/api/slots", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      bookedSlots.clear();
+      if (Array.isArray(data.booked)) {
+        data.booked.forEach((slot) => bookedSlots.add(String(slot)));
+      }
+      renderCalendar();
+      updateTimeSlotsUI();
+    } catch {
+      // ネットワークエラー時は初期状態で表示継続
+    }
+  }
+
+  // --- 3. カレンダー生成（線仕切り＋○△×表示＋25日解禁＋12月31日特別定休日） ---
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
@@ -1499,8 +1651,20 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
   const prevMonthBtn = document.getElementById("prevMonth");
   const nextMonthBtn = document.getElementById("nextMonth");
 
+  const timeButtons = document.querySelectorAll("#timeChoices .time-btn");
+  const selectedTimeInput = document.getElementById("selectedTime");
+  const timeTargetLabel = document.getElementById("timeTargetLabel");
+
   function formatDate(y, m, d) {
     return `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  }
+
+  function formatJapaneseDateLabel(dateStr) {
+    const parts = dateStr.split("-");
+    if (parts.length !== 3) return "";
+    const dObj = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    const weekNames = ["日", "月", "火", "水", "木", "金", "土"];
+    return `${Number(parts[1])}月${Number(parts[2])}日（${weekNames[dObj.getDay()]}）の空き状況`;
   }
 
   function isCurrentMonthView() {
@@ -1511,32 +1675,90 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
     return viewYear === nextMonthYear && viewMonth === nextMonthIndex;
   }
 
+  function getDayBookingState(dateStr) {
+    const b1030 = bookedSlots.has(`${dateStr}_10:30`);
+    const b1100 = bookedSlots.has(`${dateStr}_11:00`);
+    if (b1030 && b1100) return "full"; // ×
+    if (b1030 || b1100) return "tri";  // △
+    return "open"; // ○
+  }
+
+  function updateTimeSlotsUI() {
+    if (!selectedDateStr) {
+      if (timeTargetLabel) {
+        timeTargetLabel.textContent = "先に上のカレンダーからご希望日を選択してください";
+      }
+      timeButtons.forEach((btn) => {
+        btn.disabled = true;
+        btn.classList.remove("active");
+        const statusEl = btn.querySelector(".time-status");
+        if (statusEl) {
+          statusEl.textContent = "-";
+          statusEl.className = "time-status";
+        }
+      });
+      if (selectedTimeInput) selectedTimeInput.value = "";
+      return;
+    }
+
+    if (timeTargetLabel) {
+      timeTargetLabel.textContent = formatJapaneseDateLabel(selectedDateStr);
+    }
+
+    timeButtons.forEach((btn) => {
+      const timeVal = btn.dataset.value || "";
+      const isBooked = bookedSlots.has(`${selectedDateStr}_${timeVal}`);
+      const statusEl = btn.querySelector(".time-status");
+
+      if (isBooked) {
+        btn.disabled = true;
+        btn.classList.remove("active");
+        if (selectedTimeInput && selectedTimeInput.value === timeVal) {
+          selectedTimeInput.value = "";
+        }
+        if (statusEl) {
+          statusEl.textContent = "×";
+          statusEl.className = "time-status is-ng";
+        }
+      } else {
+        btn.disabled = false;
+        if (statusEl) {
+          statusEl.textContent = "○";
+          statusEl.className = "time-status is-ok";
+        }
+      }
+    });
+  }
+
   function renderCalendar() {
     if (!calendarGrid || !calMonthLabel) return;
     calMonthLabel.textContent = `${viewYear}年 ${viewMonth + 1}月`;
     calendarGrid.innerHTML = "";
 
-    if (prevMonthBtn) {
-      prevMonthBtn.disabled = isCurrentMonthView();
-    }
-    if (nextMonthBtn) {
-      nextMonthBtn.disabled = isNextMonthView();
-    }
+    if (prevMonthBtn) prevMonthBtn.disabled = isCurrentMonthView();
+    if (nextMonthBtn) nextMonthBtn.disabled = isNextMonthView();
 
     const firstDay = new Date(viewYear, viewMonth, 1).getDay();
     const lastDate = new Date(viewYear, viewMonth + 1, 0).getDate();
+    const totalCells = Math.ceil((firstDay + lastDate) / 7) * 7;
 
-    Array.from({ length: firstDay }).forEach(() => {
-      calendarGrid.appendChild(document.createElement("div"));
-    });
+    for (let i = 0; i < totalCells; i++) {
+      const dayNum = i - firstDay + 1;
+      if (dayNum < 1 || dayNum > lastDate) {
+        const emptyCell = document.createElement("div");
+        emptyCell.className = "cal-empty-cell";
+        calendarGrid.appendChild(emptyCell);
+        continue;
+      }
 
-    Array.from({ length: lastDate }, (_, idx) => idx + 1).forEach((d) => {
-      const cellDate = new Date(viewYear, viewMonth, d);
+      const cellDate = new Date(viewYear, viewMonth, dayNum);
       const dayOfWeek = cellDate.getDay();
-      const dateStr = formatDate(viewYear, viewMonth, d);
+      const dateStr = formatDate(viewYear, viewMonth, dayNum);
       const isClosed = dayOfWeek === 2 || dayOfWeek === 3 || specialClosedDates.has(dateStr);
       const isPast = today.getTime() > cellDate.getTime();
       const isBeyondRelease = cellDate.getTime() > maxBookableDate.getTime();
+      const bookingState = getDayBookingState(dateStr);
+      const isFull = bookingState === "full";
 
       const btn = document.createElement("button");
       btn.type = "button";
@@ -1545,28 +1767,50 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
       if (dateStr === selectedDateStr) btn.classList.add("selected");
 
       const numSpan = document.createElement("span");
-      numSpan.textContent = String(d);
+      numSpan.className = "day-num";
+      numSpan.textContent = String(dayNum);
       btn.appendChild(numSpan);
 
-      if (isClosed || isPast || isBeyondRelease) {
+      const markSpan = document.createElement("span");
+      markSpan.className = "slot-mark";
+
+      if (isClosed) {
         btn.classList.add("disabled");
         btn.disabled = true;
-        if (isClosed) {
-          const closedSpan = document.createElement("span");
-          closedSpan.className = "closed-tag";
-          closedSpan.textContent = "定休日";
-          btn.appendChild(closedSpan);
-        }
+        markSpan.classList.add("is-closed");
+        markSpan.textContent = "休";
+      } else if (isPast || isBeyondRelease) {
+        btn.classList.add("disabled");
+        btn.disabled = true;
+        markSpan.classList.add("is-closed");
+        markSpan.textContent = "-";
+      } else if (isFull) {
+        btn.classList.add("disabled");
+        btn.disabled = true;
+        markSpan.classList.add("is-full");
+        markSpan.textContent = "×";
       } else {
+        if (bookingState === "tri") {
+          markSpan.classList.add("is-tri");
+          markSpan.textContent = "△";
+        } else {
+          markSpan.classList.add("is-open");
+          markSpan.textContent = "○";
+        }
+
         btn.addEventListener("click", () => {
           selectedDateStr = dateStr;
           if (selectedDateInput) selectedDateInput.value = dateStr;
+          if (selectedTimeInput) selectedTimeInput.value = "";
+          timeButtons.forEach((b) => b.classList.remove("active"));
           renderCalendar();
+          updateTimeSlotsUI();
         });
       }
 
+      btn.appendChild(markSpan);
       calendarGrid.appendChild(btn);
-    });
+    }
   }
 
   if (prevMonthBtn) {
@@ -1588,20 +1832,20 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
   }
 
   renderCalendar();
+  updateTimeSlotsUI();
+  fetchBookedSlots();
 
-  // --- 3. 時間選択 ---
-  const timeButtons = document.querySelectorAll("#timeChoices .time-btn");
-  const selectedTimeInput = document.getElementById("selectedTime");
-
+  // --- 4. 時間選択 ---
   timeButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
+      if (btn.disabled) return;
       timeButtons.forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       if (selectedTimeInput) selectedTimeInput.value = btn.dataset.value || "";
     });
   });
 
-  // --- 4. フォーム送信（電話番号は任意・Turnstileトークン送信対応） ---
+  // --- 5. フォーム送信 ---
   const form = document.getElementById("reservationForm");
   const formMessage = document.getElementById("formMessage");
   const submitBtn = document.getElementById("submitBtn");
@@ -1620,6 +1864,7 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
         name: String(formData.get("name") || "").trim(),
         email: String(formData.get("email") || "").trim(),
         phone: String(formData.get("phone") || "").trim(),
+        message: String(formData.get("message") || "").trim(),
         turnstileToken: String(formData.get("cf-turnstile-response") || ""),
       };
 
@@ -1651,8 +1896,8 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
         selectedDateStr = "";
         if (selectedDateInput) selectedDateInput.value = "";
         if (selectedTimeInput) selectedTimeInput.value = "";
-        timeButtons.forEach((b) => b.classList.remove("active"));
         renderCalendar();
+        updateTimeSlotsUI();
         if (window.turnstile) window.turnstile.reset();
       } catch (err) {
         formMessage.textContent = err.message || "送信中にエラーが発生しました。";
