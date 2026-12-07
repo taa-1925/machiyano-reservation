@@ -1,17 +1,8 @@
 import type { APIRoute } from "astro";
-import { Resend } from "resend";
+import nodemailer from "nodemailer";
+import { signReservation, type ReservationPayload } from "../../lib/reservation-token";
 
 export const prerender = false;
-
-const resendApiKey = import.meta.env.RESEND_API_KEY || "";
-const turnstileSecretKey = import.meta.env.TURNSTILE_SECRET_KEY || "";
-const redisUrl =
-  import.meta.env.UPSTASH_REDIS_REST_URL || import.meta.env.KV_REST_API_URL || "";
-const redisToken =
-  import.meta.env.UPSTASH_REDIS_REST_TOKEN || import.meta.env.KV_REST_API_TOKEN || "";
-
-const SHOP_EMAIL = "machiyano.backoffice@gmail.com";
-const FROM_EMAIL = import.meta.env.RESEND_FROM_EMAIL || "onboarding@resend.dev";
 
 function escapeHtml(str: string): string {
   return str
@@ -22,53 +13,73 @@ function escapeHtml(str: string): string {
     .replace(/'/g, "&#39;");
 }
 
-function sanitizeText(value: unknown, maxLength = 200): string {
-  if (typeof value !== "string") return "";
-  return value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim().slice(0, maxLength);
-}
-
-export const POST: APIRoute = async ({ request }) => {
+export const POST: APIRoute = async ({ request, url }) => {
   try {
     const body = await request.json();
+    const { date, time, party, seat, name, email, phone, message, turnstileToken } = body;
 
-    const date = sanitizeText(body.date, 20);
-    const time = sanitizeText(body.time, 10);
-    const party = sanitizeText(body.party, 10);
-    const seat = sanitizeText(body.seat, 40) || "どちらでもよい";
-    const name = sanitizeText(body.name, 80);
-    const email = sanitizeText(body.email, 120);
-    const phone = sanitizeText(body.phone, 30);
-    const message = sanitizeText(body.message, 500);
-    const turnstileToken = sanitizeText(body.turnstileToken, 2048);
+    const cleanDate = String(date || "").trim();
+    const cleanTime = String(time || "").trim();
+    const cleanParty = String(party || "").trim();
+    const cleanSeat = String(seat || "どちらでもよい").trim();
+    const cleanName = String(name || "").trim();
+    const cleanEmail = String(email || "").trim();
+    const cleanPhone = String(phone || "").trim();
+    const cleanMessage = String(message || "").trim();
+    const cleanToken = String(turnstileToken || "").trim();
 
-    // 1. 必須項目・形式チェック
-    if (!date || !time || !name || !email) {
-      return new Response(
-        JSON.stringify({ error: "必須項目（ご希望日・ご来店時間・お名前・メールアドレス）を入力してください。" }),
-        { status: 400, headers: { "Content-Type": "application/json" } }
-      );
+    // 1. 必須項目チェック
+    if (!cleanDate || !cleanTime || !cleanParty || !cleanName || !cleanEmail) {
+      return new Response(JSON.stringify({ error: "必須項目が入力されていません。" }), {
+        status: 400,
+        headers: { "Content-Type": "application/json" },
+      });
     }
 
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !["10:30", "11:00"].includes(time)) {
-      return new Response(
-        JSON.stringify({ error: "日付または時間の指定が正しくありません。" }),
-        { status: 400, headers: { "Content-Type": "application/json" } }
-      );
+    // 2. メールヘッダインジェクション対策（改行コード \r / \n を含む入力を遮断 ※messageは自由記述なので許可）
+    if (
+      /[\r\n]/.test(cleanEmail) ||
+      /[\r\n]/.test(cleanName) ||
+      /[\r\n]/.test(cleanPhone) ||
+      /[\r\n]/.test(cleanDate) ||
+      /[\r\n]/.test(cleanTime) ||
+      /[\r\n]/.test(cleanSeat)
+    ) {
+      return new Response(JSON.stringify({ error: "不正な文字が含まれています。" }), {
+        status: 400,
+        headers: { "Content-Type": "application/json" },
+      });
     }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return new Response(
-        JSON.stringify({ error: "正しいメールアドレスを入力してください。" }),
-        { status: 400, headers: { "Content-Type": "application/json" } }
-      );
+    // 3. 入力形式・文字数制限チェック
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (
+      !emailRegex.test(cleanEmail) ||
+      cleanEmail.length > 254 ||
+      cleanName.length > 60 ||
+      cleanPhone.length > 30 ||
+      cleanDate.length > 20 ||
+      cleanTime.length > 10 ||
+      cleanParty.length > 5 ||
+      cleanSeat.length > 30 ||
+      cleanMessage.length > 500
+    ) {
+      return new Response(JSON.stringify({ error: "入力内容の形式または文字数が正しくありません。" }), {
+        status: 400,
+        headers: { "Content-Type": "application/json" },
+      });
     }
 
-    // 2. Cloudflare Turnstile ボット検証（Secret Key設定時のみ実行）
-    if (turnstileSecretKey) {
-      if (!turnstileToken) {
+    // 4. Cloudflare Turnstile ボット判定検証
+    const turnstileSecret = import.meta.env.TURNSTILE_SECRET_KEY;
+    if (turnstileSecret) {
+      if (!cleanToken) {
         return new Response(
-          JSON.stringify({ error: "ボット認証が完了していません。画面を再読み込みしてもう一度お試しください。" }),
-          { status: 400, headers: { "Content-Type": "application/json" } }
+          JSON.stringify({ error: "認証チェックが完了していません。少し待ってから再度お試しください。" }),
+          {
+            status: 400,
+            headers: { "Content-Type": "application/json" },
+          }
         );
       }
 
@@ -76,23 +87,31 @@ export const POST: APIRoute = async ({ request }) => {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: new URLSearchParams({
-          secret: turnstileSecretKey,
-          response: turnstileToken,
+          secret: turnstileSecret,
+          response: cleanToken,
         }),
       });
       const verifyData = await verifyRes.json();
 
       if (!verifyData.success) {
         return new Response(
-          JSON.stringify({ error: "ボット認証に失敗しました。時間をおいて再度お試しください。" }),
-          { status: 403, headers: { "Content-Type": "application/json" } }
+          JSON.stringify({ error: "自動送信ブロック（認証エラー）が発生しました。ページを再読み込みしてお試しください。" }),
+          {
+            status: 403,
+            headers: { "Content-Type": "application/json" },
+          }
         );
       }
     }
 
-    // 3. Upstash Redis で該当時間枠がすでに確定済みでないかチェック
-    const slotKey = `${date}_${time}`;
+    // 5. Upstash Redis で該当枠がすでに確定済み（×）でないかチェック
+    const redisUrl =
+      import.meta.env.UPSTASH_REDIS_REST_URL || import.meta.env.KV_REST_API_URL || "";
+    const redisToken =
+      import.meta.env.UPSTASH_REDIS_REST_TOKEN || import.meta.env.KV_REST_API_TOKEN || "";
+
     if (redisUrl && redisToken) {
+      const slotKey = `${cleanDate}_${cleanTime}`;
       const checkRes = await fetch(
         `${redisUrl}/sismember/machiya:booked_slots/${encodeURIComponent(slotKey)}`,
         { headers: { Authorization: `Bearer ${redisToken}` } }
@@ -110,169 +129,108 @@ export const POST: APIRoute = async ({ request }) => {
       }
     }
 
-    if (!resendApiKey) {
-      return new Response(
-        JSON.stringify({ error: "メール送信設定（RESEND_API_KEY）が未構成です。" }),
-        { status: 500, headers: { "Content-Type": "application/json" } }
-      );
+    const gmailUser = import.meta.env.GMAIL_USER;
+    const gmailPass = import.meta.env.GMAIL_APP_PASSWORD;
+    const storeEmail = import.meta.env.STORE_EMAIL || "machiyano.backoffice@gmail.com";
+    const secret = import.meta.env.APPROVAL_SECRET;
+
+    if (!gmailUser || !gmailPass || !secret) {
+      return new Response(JSON.stringify({ error: "サーバーのGmail設定が未完了です。" }), {
+        status: 500,
+        headers: { "Content-Type": "application/json" },
+      });
     }
 
-    const resend = new Resend(resendApiKey);
+    const payload: ReservationPayload = {
+      date: cleanDate,
+      time: cleanTime,
+      party: cleanParty,
+      seat: cleanSeat || "どちらでもよい",
+      name: cleanName,
+      email: cleanEmail,
+      phone: cleanPhone || "未入力",
+      createdAt: Date.now(),
+    };
 
-    const safeDate = escapeHtml(date);
-    const safeTime = escapeHtml(time);
-    const safeParty = escapeHtml(party);
-    const safeSeat = escapeHtml(seat);
-    const safeName = escapeHtml(name);
-    const safeEmail = escapeHtml(email);
-    const safePhone = escapeHtml(phone || "未入力");
-    const safeMessageHtml = message
-      ? escapeHtml(message).replace(/\r?\n/g, "<br />")
+    // 受諾用URLの生成
+    const token = await signReservation(payload, secret);
+    const approveUrl = `${url.origin}/api/approve?token=${encodeURIComponent(token)}`;
+
+    // HTML表示用にエスケープした値
+    const safeDate = escapeHtml(payload.date);
+    const safeTime = escapeHtml(payload.time);
+    const safeParty = escapeHtml(payload.party);
+    const safeSeat = escapeHtml(payload.seat);
+    const safeName = escapeHtml(payload.name);
+    const safeEmail = escapeHtml(payload.email);
+    const safePhone = escapeHtml(payload.phone);
+    const safeMessageHtml = cleanMessage
+      ? escapeHtml(cleanMessage).replace(/\r?\n/g, "<br />")
       : "なし";
 
-    // 4. お店側（machiyano.backoffice@gmail.com）への予約リクエスト通知メール
-    const shopMailResult = await resend.emails.send({
-      from: `マチヤノオミセ 予約システム <${FROM_EMAIL}>`,
-      to: [SHOP_EMAIL],
-      replyTo: email,
-      subject: `【新規予約希望】${date} ${time} / ${name}様（${party}名）`,
-      text: [
-        "マチヤノオミセ 予約フォームより新しい予約リクエストが届きました。",
-        "",
-        `[予約枠: ${date} ${time}]`,
-        `■ ご希望日時：${date} ${time}`,
-        `■ ご利用人数：${party}名`,
-        `■ お席のご希望：${seat}`,
-        `■ お名前：${name} 様`,
-        `■ メールアドレス：${email}`,
-        `■ お電話番号：${phone || "未入力"}`,
-        `■ ご要望・メッセージ：`,
-        message || "なし",
-        "",
-        "--------------------------------------------------",
-        "※このメールにそのまま返信して「確定」「承りました」等の文面を送信すると、",
-        " 自動的にホームページ側のカレンダーでも該当枠が予約済み（×）になります。",
-      ].join("\n"),
+    const transporter = nodemailer.createTransport({
+      service: "gmail",
+      auth: {
+        user: gmailUser,
+        pass: gmailPass,
+      },
+    });
+
+    // 1. 店側へ予約リクエスト通知＆受諾リンクを送信
+    await transporter.sendMail({
+      from: `"マチヤノオミセ 予約システム" <${gmailUser}>`,
+      to: storeEmail,
+      replyTo: payload.email,
+      subject: `【新規予約リクエスト】${payload.date} ${payload.time}〜 ${payload.name}様（${payload.party}名）`,
       html: `
-        <div style="font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', sans-serif; color: #2b2b2b; line-height: 1.8; max-width: 600px;">
-          <p>マチヤノオミセ 予約フォームより新しい予約リクエストが届きました。</p>
-          <p style="font-size: 13px; color: #6e776f; margin: 8px 0;">[予約枠: ${safeDate} ${safeTime}]</p>
-          <table style="width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 14px;">
-            <tr>
-              <th style="text-align: left; padding: 10px; border: 1px solid #e0dcd3; background: #f7f4ee; width: 34%;">ご希望日時</th>
-              <td style="padding: 10px; border: 1px solid #e0dcd3;"><strong>${safeDate} ${safeTime}</strong></td>
-            </tr>
-            <tr>
-              <th style="text-align: left; padding: 10px; border: 1px solid #e0dcd3; background: #f7f4ee;">ご利用人数</th>
-              <td style="padding: 10px; border: 1px solid #e0dcd3;">${safeParty}名</td>
-            </tr>
-            <tr>
-              <th style="text-align: left; padding: 10px; border: 1px solid #e0dcd3; background: #f7f4ee;">お席のご希望</th>
-              <td style="padding: 10px; border: 1px solid #e0dcd3;">${safeSeat}</td>
-            </tr>
-            <tr>
-              <th style="text-align: left; padding: 10px; border: 1px solid #e0dcd3; background: #f7f4ee;">お名前</th>
-              <td style="padding: 10px; border: 1px solid #e0dcd3;">${safeName} 様</td>
-            </tr>
-            <tr>
-              <th style="text-align: left; padding: 10px; border: 1px solid #e0dcd3; background: #f7f4ee;">メールアドレス</th>
-              <td style="padding: 10px; border: 1px solid #e0dcd3;"><a href="mailto:${safeEmail}">${safeEmail}</a></td>
-            </tr>
-            <tr>
-              <th style="text-align: left; padding: 10px; border: 1px solid #e0dcd3; background: #f7f4ee;">お電話番号</th>
-              <td style="padding: 10px; border: 1px solid #e0dcd3;">${safePhone}</td>
-            </tr>
-            <tr>
-              <th style="text-align: left; padding: 10px; border: 1px solid #e0dcd3; background: #f7f4ee;">ご要望・メッセージ</th>
-              <td style="padding: 10px; border: 1px solid #e0dcd3;">${safeMessageHtml}</td>
-            </tr>
+        <div style="font-family: sans-serif; line-height: 1.7; color: #293d32; max-width: 600px;">
+          <h2 style="border-bottom: 2px solid #294637; padding-bottom: 8px;">新しい予約リクエストが届きました</h2>
+          <p>内容をご確認の上、問題なければ下の「この予約を受諾して確定メールを送る」ボタンを押してください。<br>
+          ボタンを押すと、お客様へ予約確定メールが自動送信され、HP側のカレンダーも自動で予約済みになります。</p>
+
+          <table style="width: 100%; border-collapse: collapse; margin: 20px 0; background: #f9f7f2;">
+            <tr><th style="text-align: left; padding: 10px; border: 1px solid #ded8c9; width: 32%;">ご来店日</th><td style="padding: 10px; border: 1px solid #ded8c9;">${safeDate}</td></tr>
+            <tr><th style="text-align: left; padding: 10px; border: 1px solid #ded8c9;">ご来店時間</th><td style="padding: 10px; border: 1px solid #ded8c9;">${safeTime}</td></tr>
+            <tr><th style="text-align: left; padding: 10px; border: 1px solid #ded8c9;">人数</th><td style="padding: 10px; border: 1px solid #ded8c9;">${safeParty}名</td></tr>
+            <tr><th style="text-align: left; padding: 10px; border: 1px solid #ded8c9;">お席のご希望</th><td style="padding: 10px; border: 1px solid #ded8c9;">${safeSeat}</td></tr>
+            <tr><th style="text-align: left; padding: 10px; border: 1px solid #ded8c9;">お名前</th><td style="padding: 10px; border: 1px solid #ded8c9;">${safeName} 様</td></tr>
+            <tr><th style="text-align: left; padding: 10px; border: 1px solid #ded8c9;">メールアドレス</th><td style="padding: 10px; border: 1px solid #ded8c9;">${safeEmail}</td></tr>
+            <tr><th style="text-align: left; padding: 10px; border: 1px solid #ded8c9;">電話番号</th><td style="padding: 10px; border: 1px solid #ded8c9;">${safePhone}</td></tr>
+            <tr><th style="text-align: left; padding: 10px; border: 1px solid #ded8c9;">ご要望・メッセージ</th><td style="padding: 10px; border: 1px solid #ded8c9;">${safeMessageHtml}</td></tr>
           </table>
-          <p style="font-size: 12px; color: #666666; background: #f7f4ee; padding: 12px; border-left: 3px solid #d97336;">
-            ※このメールにそのまま返信して確定メール（「ご予約を確定いたしました」「承りました」等）を送信すると、自動的にホームページのカレンダーでも該当枠が予約済みになります。
-          </p>
+
+          <div style="margin: 28px 0; text-align: center;">
+            <a href="${approveUrl}" style="display: inline-block; background: #294637; color: #ffffff; text-decoration: none; padding: 14px 32px; border-radius: 6px; font-weight: bold; font-size: 16px;">
+              この予約を受諾して確定メールを送る
+            </a>
+          </div>
+          <p style="font-size: 12px; color: #777;">※ 満席などで受諾できない場合は、このメールにそのまま返信して直接お客様へご連絡ください。</p>
         </div>
       `,
     });
 
-    if (shopMailResult.error) {
-      throw new Error(shopMailResult.error.message || "店舗宛て通知メールの送信に失敗しました。");
-    }
-
-    // 5. お客様宛ての自動受付確認メール（空き状況確認中の案内）
-    await resend.emails.send({
-      from: `マチヤノオミセ <${FROM_EMAIL}>`,
-      to: [email],
-      replyTo: SHOP_EMAIL,
-      subject: `【マチヤノオミセ】ご予約リクエストを受け付けました（${date} ${time}）`,
-      text: [
-        `${name} 様`,
-        "",
-        "この度は「マチヤノオミセ」へご予約リクエストをお送りいただき、誠にありがとうございます。",
-        "以下の内容で受け付けいたしました。",
-        "",
-        `[予約枠: ${date} ${time}]`,
-        `■ ご希望日時：${date} ${time}`,
-        `■ ご利用人数：${party}名`,
-        `■ お席のご希望：${seat}`,
-        `■ お電話番号：${phone || "未入力"}`,
-        `■ ご要望・メッセージ：${message || "なし"}`,
-        "",
-        "※現時点ではまだご予約は確定しておりません。",
-        "店舗にてお席の空き状況を確認のうえ、改めて確定メールをお送りいたしますので今しばらくお待ちくださいませ。",
-        "",
-        "--------------------------------------------------",
-        "【ご予約のキャンセル・変更について】",
-        "キャンセルや日時のご変更をご希望の場合は、下記いずれかまでご連絡ください。",
-        "・メール：machiyano.backoffice@gmail.com",
-        "・Instagram：https://www.instagram.com/machiyano.backoffice?hvrq=MWNzZ2szazRmejRrdg%3D%3D&utm_source=qr",
-        "",
-        "マチヤノオミセ",
-        "〒514-0102 三重県津市栗真町屋町792",
-      ].join("\n"),
+    // 2. 顧客側へ「仮受付（リクエスト受信）」の自動返信メールを送信
+    await transporter.sendMail({
+      from: `"マチヤノオミセ" <${gmailUser}>`,
+      to: payload.email,
+      replyTo: storeEmail,
+      subject: "【マチヤノオミセ】ご予約リクエストを受け付けました",
       html: `
-        <div style="font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', sans-serif; color: #2b2b2b; line-height: 1.85; max-width: 600px;">
+        <div style="font-family: sans-serif; line-height: 1.8; color: #293d32; max-width: 600px;">
           <p>${safeName} 様</p>
-          <p>
-            この度は「マチヤノオミセ」へご予約リクエストをお送りいただき、誠にありがとうございます。<br />
-            以下の内容で受け付けいたしました。
-          </p>
-          <p style="font-size: 12px; color: #777777; margin: 6px 0;">[予約枠: ${safeDate} ${safeTime}]</p>
-          <table style="width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 14px;">
-            <tr>
-              <th style="text-align: left; padding: 10px; border: 1px solid #e0dcd3; background: #f7f4ee; width: 34%;">ご希望日時</th>
-              <td style="padding: 10px; border: 1px solid #e0dcd3;"><strong>${safeDate} ${safeTime}</strong></td>
-            </tr>
-            <tr>
-              <th style="text-align: left; padding: 10px; border: 1px solid #e0dcd3; background: #f7f4ee;">ご利用人数</th>
-              <td style="padding: 10px; border: 1px solid #e0dcd3;">${safeParty}名</td>
-            </tr>
-            <tr>
-              <th style="text-align: left; padding: 10px; border: 1px solid #e0dcd3; background: #f7f4ee;">お席のご希望</th>
-              <td style="padding: 10px; border: 1px solid #e0dcd3;">${safeSeat}</td>
-            </tr>
-            <tr>
-              <th style="text-align: left; padding: 10px; border: 1px solid #e0dcd3; background: #f7f4ee;">お電話番号</th>
-              <td style="padding: 10px; border: 1px solid #e0dcd3;">${safePhone}</td>
-            </tr>
-            <tr>
-              <th style="text-align: left; padding: 10px; border: 1px solid #e0dcd3; background: #f7f4ee;">ご要望・メッセージ</th>
-              <td style="padding: 10px; border: 1px solid #e0dcd3;">${safeMessageHtml}</td>
-            </tr>
-          </table>
-          <p style="background: #f7f4ee; padding: 14px 16px; border-left: 3px solid #2f3b32; font-size: 13.5px;">
-            <strong>※現時点ではまだご予約は確定しておりません。</strong><br />
-            店舗にてお席の空き状況を確認のうえ、改めて確定メールをお送りいたしますので今しばらくお待ちくださいませ。
-          </p>
-          <hr style="border: none; border-top: 1px solid #e5e1d8; margin: 24px 0;" />
-          <p style="font-size: 12.5px; color: #555555;">
-            <strong>【ご予約のキャンセル・変更について】</strong><br />
-            キャンセルや日時のご変更をご希望の場合は、下記いずれかまでご連絡ください。<br />
-            ・メール：<a href="mailto:machiyano.backoffice@gmail.com">machiyano.backoffice@gmail.com</a><br />
-            ・Instagram：<a href="https://www.instagram.com/machiyano.backoffice?hvrq=MWNzZ2szazRmejRrdg%3D%3D&utm_source=qr">@machiyano.backoffice</a>
-          </p>
-          <p style="font-size: 12px; color: #777777; margin-top: 20px;">
-            マチヤノオミセ<br />
-            〒514-0102 三重県津市栗真町屋町792
+          <p>マチヤノオミセへのご予約リクエストありがとうございます。<br>
+          以下の内容で受け付けいたしました。店舗にて確認後、予約確定のメールをお送りいたします。</p>
+          <ul>
+            <li><strong>ご来店日：</strong>${safeDate}</li>
+            <li><strong>ご来店時間：</strong>${safeTime}</li>
+            <li><strong>ご利用人数：</strong>${safeParty}名</li>
+            <li><strong>お席のご希望：</strong>${safeSeat}</li>
+            <li><strong>ご要望・メッセージ：</strong>${safeMessageHtml}</li>
+          </ul>
+          <p style="font-size: 12px; color: #777; margin-top: 24px;">
+            ※ この時点ではまだ予約は確定しておりません。確定メールをお待ちください。<br>
+            ※ キャンセル・変更をご希望の場合は、本メールへの返信（machiyano.backoffice@gmail.com）またはInstagram（@machiyano.backoffice）までご連絡ください。<br>
+            マチヤノオミセ（${escapeHtml(storeEmail)}）
           </p>
         </div>
       `,
@@ -282,10 +240,11 @@ export const POST: APIRoute = async ({ request }) => {
       status: 200,
       headers: { "Content-Type": "application/json" },
     });
-  } catch (err: any) {
-    return new Response(
-      JSON.stringify({ error: err?.message || "送信処理中にエラーが発生しました。" }),
-      { status: 500, headers: { "Content-Type": "application/json" } }
-    );
+  } catch (err) {
+    console.error("Reserve API error:", err);
+    return new Response(JSON.stringify({ error: "メール送信処理中にエラーが発生しました。" }), {
+      status: 500,
+      headers: { "Content-Type": "application/json" },
+    });
   }
 };
