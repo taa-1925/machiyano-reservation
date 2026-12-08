@@ -1623,9 +1623,10 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
   }
 
   // --- 3. カレンダー生成（線仕切り＋○△×表示＋25日解禁＋12月31日特別定休日） ---
-  const today = new Date();
+  const now = new Date();
+  const isTodayCutoffPassed = now.getHours() >= 9;
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   today.setHours(0, 0, 0, 0);
-
   const currentYear = today.getFullYear();
   const currentMonth = today.getMonth();
   const currentDay = today.getDate();
@@ -1755,7 +1756,9 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
       const dayOfWeek = cellDate.getDay();
       const dateStr = formatDate(viewYear, viewMonth, dayNum);
       const isClosed = dayOfWeek === 2 || dayOfWeek === 3 || specialClosedDates.has(dateStr);
-      const isPast = today.getTime() > cellDate.getTime();
+      const isPast =
+        cellDate.getTime() < today.getTime() ||
+        (cellDate.getTime() === today.getTime() && isTodayCutoffPassed);
       const isBeyondRelease = cellDate.getTime() > maxBookableDate.getTime();
       const bookingState = getDayBookingState(dateStr);
       const isFull = bookingState === "full";

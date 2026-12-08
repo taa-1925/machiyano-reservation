@@ -104,6 +104,21 @@ export const POST: APIRoute = async ({ request, url }) => {
       }
     }
 
+
+// 4.5 日本時間（JST）基準で過去日・当日午前9:00以降の予約をブロック
+    const jstNow = new Date(Date.now() + 9 * 60 * 60 * 1000);
+    const jstTodayStr = jstNow.toISOString().slice(0, 10);
+    const jstHour = jstNow.getUTCHours();
+
+    if (cleanDate < jstTodayStr || (cleanDate === jstTodayStr && jstHour >= 9)) {
+      return new Response(
+        JSON.stringify({
+          error: "当日分のご予約受付は午前9:00で終了いたしました。別の日程をお選びください。",
+        }),
+        { status: 400, headers: { "Content-Type": "application/json" } }
+      );
+    }
+
     // 5. Upstash Redis で該当枠がすでに確定済み（×）でないかチェック
     const redisUrl =
       import.meta.env.UPSTASH_REDIS_REST_URL || import.meta.env.KV_REST_API_URL || "";
