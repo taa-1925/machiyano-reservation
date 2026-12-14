@@ -1641,6 +1641,7 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
   maxBookableDate.setHours(0, 0, 0, 0);
 
   const specialClosedDates = new Set(["2026-12-31"]);
+  const specialOpenDates = new Set(["2026-12-29"]);
 
   let viewYear = currentYear;
   let viewMonth = currentMonth;
@@ -1755,7 +1756,9 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
       const cellDate = new Date(viewYear, viewMonth, dayNum);
       const dayOfWeek = cellDate.getDay();
       const dateStr = formatDate(viewYear, viewMonth, dayNum);
-      const isClosed = dayOfWeek === 2 || dayOfWeek === 3 || specialClosedDates.has(dateStr);
+      const isClosed =
+        !specialOpenDates.has(dateStr) &&
+        (dayOfWeek === 2 || dayOfWeek === 3 || specialClosedDates.has(dateStr));
       const isPast =
         cellDate.getTime() < today.getTime() ||
         (cellDate.getTime() === today.getTime() && isTodayCutoffPassed);
