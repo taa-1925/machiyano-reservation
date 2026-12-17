@@ -224,39 +224,38 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
         </h3>
       </div>
 
-      <div class="flow-list">
+            <div class="flow-list">
         <div class="flow-item reveal-side" style="--delay: 0.1s;">
           <div class="flow-item-head">
             <span class="flow-step-num">01</span>
-            <span class="flow-step-title">予約希望を送る</span>
+            <span class="flow-step-title">ご希望の日時・人数を選んで送信</span>
           </div>
           <p class="flow-item-desc">
-            下のフォームで日時・人数・お名前などを入力して送信してください。送信後すぐに受付確認メールが届きます。
+            カレンダーから空き状況（○・△）をご確認のうえ、ご希望の日時・人数・お名前などを入力して送信してください。
           </p>
         </div>
 
         <div class="flow-item reveal-side" style="--delay: 0.25s;">
           <div class="flow-item-head">
             <span class="flow-step-num">02</span>
-            <span class="flow-step-title">お店が確認します</span>
+            <span class="flow-step-title">その場でご予約が確定します</span>
           </div>
           <p class="flow-item-desc">
-            席の空き状況を確認します。各時間枠は1日1件のみのため、すでに埋まっている場合は別の時間をご案内します。この時点ではまだ予約は確定していません。
+            送信ボタンを押した時点でお席の確保が完了し、入力いただいたメールアドレス宛に予約確定メールが自動で届きます。
           </p>
         </div>
 
         <div class="flow-item reveal-side" style="--delay: 0.4s;">
           <div class="flow-item-head">
             <span class="flow-step-num">03</span>
-            <span class="flow-step-title">確定の返事が届いたら予約完了</span>
+            <span class="flow-step-title">当日はお気をつけてお越しください</span>
           </div>
           <p class="flow-item-desc">
-            お店から確定メールが届き次第、予約成立となります。返信がない場合はお手数ですがメールまたはInstagramにて再度ご連絡ください。
+            確定メールが届きましたらご予約完了です。キャンセルやご変更の際は、メールまたはInstagramにてご連絡ください。
           </p>
         </div>
       </div>
-    </div>
-  </section>
+
 
   <!-- 5. 予約フォーム本体（白背景） -->
   <main class="form-wrapper">
@@ -422,7 +421,7 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
         )}
 
         <button type="submit" class="submit-action" id="submitBtn">
-          この内容で予約希望を送る
+          この内容で予約を確定する
         </button>
 
         <!-- キャンセル・お問い合わせの2択案内 -->
@@ -1896,21 +1895,22 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
           throw new Error(data.error || "送信に失敗しました。");
         }
 
-        formMessage.innerHTML = `ご予約リクエストを送信しました！確認メールをお送りしましたのでご確認ください。<br><span style="font-size: 0.85em; color: #666; display: inline-block; margin-top: 4px;">※自動返信メールが迷惑メールフォルダに振り分けられる場合がございます。届かない場合はそちらもあわせてご確認ください。</span>`;
+        formMessage.innerHTML = `ご予約が確定いたしました！予約確定メールをお送りしましたのでご確認ください。<br><span style="font-size: 0.85em; color: #666; display: inline-block; margin-top: 4px;">※自動返信メールが迷惑メールフォルダに振り分けられる場合がございます。届かない場合はそちらもあわせてご確認ください。</span>`;
         formMessage.className = "form-msg success";
         form.reset();
         selectedDateStr = "";
         if (selectedDateInput) selectedDateInput.value = "";
         if (selectedTimeInput) selectedTimeInput.value = "";
-        renderCalendar();
-        updateTimeSlotsUI();
+        await fetchBookedSlots();
+        if (window.turnstile) window.turnstile.reset();
+
         if (window.turnstile) window.turnstile.reset();
       } catch (err) {
         formMessage.textContent = err.message || "送信中にエラーが発生しました。";
         formMessage.className = "form-msg error";
       } finally {
         submitBtn.disabled = false;
-        submitBtn.textContent = "この内容で予約希望を送る";
+        submitBtn.textContent = "この内容で予約を確定する";
       }
     });
   }
