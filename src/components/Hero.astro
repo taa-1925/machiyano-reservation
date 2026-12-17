@@ -1903,8 +1903,6 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
         if (selectedTimeInput) selectedTimeInput.value = "";
         await fetchBookedSlots();
         if (window.turnstile) window.turnstile.reset();
-
-        if (window.turnstile) window.turnstile.reset();
       } catch (err) {
         formMessage.textContent = err.message || "送信中にエラーが発生しました。";
         formMessage.className = "form-msg error";
