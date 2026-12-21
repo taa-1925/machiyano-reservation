@@ -1,5 +1,8 @@
 import type { APIRoute } from "astro";
 import nodemailer from "nodemailer";
+import { createReleaseSignature } from "../../lib/cancelToken";
+
+
 
 export const prerender = false;
 
@@ -191,32 +194,43 @@ export const POST: APIRoute = async ({ request }) => {
       },
     });
 
-    try {
-      // 6. 店舗側へ「予約確定通知」を送信（承諾リンクなし・お知らせのみ）
-      await transporter.sendMail({
-        from: `"マチヤノオミセ 予約システム" <${gmailUser}>`,
-        to: storeEmail,
-        replyTo: cleanEmail,
-        subject: `【新規予約確定】${cleanDate} ${cleanTime}〜 ${cleanName}様（${cleanParty}名）`,
-        html: `
-          <div style="font-family: sans-serif; line-height: 1.7; color: #293d32; max-width: 600px;">
-            <h2 style="border-bottom: 2px solid #294637; padding-bottom: 8px;">新しいご予約が確定しました</h2>
-            <p>ホームページより以下の内容でご予約が確定し、ホームページ側のカレンダーも自動で予約済みに更新されました。<br>
-            お客様へは予約確定メールが自動送信済みです（店舗側からの返信操作は不要です）。</p>
+          try {
+        const origin = new URL(request.url).origin;
+        const sig = createReleaseSignature(slotKey);
+        const releaseUrl = `${origin}/api/release-slot?slot=${encodeURIComponent(slotKey)}&sig=${sig}`;
 
-            <table style="width: 100%; border-collapse: collapse; margin: 20px 0; background: #f9f7f2;">
-              <tr><th style="text-align: left; padding: 10px; border: 1px solid #ded8c9; width: 32%;">ご来店日</th><td style="padding: 10px; border: 1px solid #ded8c9;"><strong>${safeDate}</strong></td></tr>
-              <tr><th style="text-align: left; padding: 10px; border: 1px solid #ded8c9;">ご来店時間</th><td style="padding: 10px; border: 1px solid #ded8c9;"><strong>${safeTime}〜</strong></td></tr>
-              <tr><th style="text-align: left; padding: 10px; border: 1px solid #ded8c9;">人数</th><td style="padding: 10px; border: 1px solid #ded8c9;">${safeParty}名</td></tr>
-              <tr><th style="text-align: left; padding: 10px; border: 1px solid #ded8c9;">お席のご希望</th><td style="padding: 10px; border: 1px solid #ded8c9;">${safeSeat}</td></tr>
-              <tr><th style="text-align: left; padding: 10px; border: 1px solid #ded8c9;">お名前</th><td style="padding: 10px; border: 1px solid #ded8c9;">${safeName} 様</td></tr>
-              <tr><th style="text-align: left; padding: 10px; border: 1px solid #ded8c9;">メールアドレス</th><td style="padding: 10px; border: 1px solid #ded8c9;">${safeEmail}</td></tr>
-              <tr><th style="text-align: left; padding: 10px; border: 1px solid #ded8c9;">電話番号</th><td style="padding: 10px; border: 1px solid #ded8c9;">${safePhone}</td></tr>
-              <tr><th style="text-align: left; padding: 10px; border: 1px solid #ded8c9;">ご要望・メッセージ</th><td style="padding: 10px; border: 1px solid #ded8c9;">${safeMessageHtml}</td></tr>
-            </table>
-          </div>
-        `,
-      });
+        // 6. 店舗側へ「予約確定通知」を送信（承諾リンクなし・お知らせのみ）
+        await transporter.sendMail({
+          from: `"マチヤノオミセ 予約システム" <${gmailUser}>`,
+          to: storeEmail,
+          replyTo: cleanEmail,
+          subject: `【新規予約確定】${cleanDate} ${cleanTime}〜 ${cleanName}様（${cleanParty}名）`,
+          html: `
+            <div style="font-family: sans-serif; line-height: 1.7; color: #293d32; max-width: 600px;">
+              <h2 style="border-bottom: 2px solid #294637; padding-bottom: 8px;">新しいご予約が確定しました</h2>
+              <p>ホームページより以下の内容でご予約が確定し、ホームページ側のカレンダーも自動で予約済みに更新されました。<br>
+              お客様へは予約確定メールが自動送信済みです（店舗側からの返信操作は不要です）。</p>
+
+              <table style="width: 100%; border-collapse: collapse; margin: 20px 0; background: #f9f7f2;">
+                <tr><th style="text-align: left; padding: 10px; border: 1px solid #ded8c9; width: 32%;">ご来店日</th><td style="padding: 10px; border: 1px solid #ded8c9;"><strong>${safeDate}</strong></td></tr>
+                <tr><th style="text-align: left; padding: 10px; border: 1px solid #ded8c9;">ご来店時間</th><td style="padding: 10px; border: 1px solid #ded8c9;"><strong>${safeTime}〜</strong></td></tr>
+                <tr><th style="text-align: left; padding: 10px; border: 1px solid #ded8c9;">人数</th><td style="padding: 10px; border: 1px solid #ded8c9;">${safeParty}名</td></tr>
+                <tr><th style="text-align: left; padding: 10px; border: 1px solid #ded8c9;">お席のご希望</th><td style="padding: 10px; border: 1px solid #ded8c9;">${safeSeat}</td></tr>
+                <tr><th style="text-align: left; padding: 10px; border: 1px solid #ded8c9;">お名前</th><td style="padding: 10px; border: 1px solid #ded8c9;">${safeName} 様</td></tr>
+                <tr><th style="text-align: left; padding: 10px; border: 1px solid #ded8c9;">メールアドレス</th><td style="padding: 10px; border: 1px solid #ded8c9;">${safeEmail}</td></tr>
+                <tr><th style="text-align: left; padding: 10px; border: 1px solid #ded8c9;">電話番号</th><td style="padding: 10px; border: 1px solid #ded8c9;">${safePhone}</td></tr>
+                <tr><th style="text-align: left; padding: 10px; border: 1px solid #ded8c9;">ご要望・メッセージ</th><td style="padding: 10px; border: 1px solid #ded8c9;">${safeMessageHtml}</td></tr>
+              </table>
+
+              <div style="margin-top: 24px; padding: 14px 16px; background: #f5f1e8; border-radius: 8px; font-size: 13px;">
+                <p style="margin: 0 0 8px; font-weight: bold;">■ キャンセル等でこの予約枠を空きに戻す場合</p>
+                <p style="margin: 0 0 10px; color: #555;">以下のボタン（またはURL）を開き、「この予約枠を空きに戻す」を押すとカレンダーが再び予約可能になります。</p>
+                <a href="${releaseUrl}" style="display: inline-block; background: #b84a39; color: #fff; text-decoration: none; padding: 10px 16px; border-radius: 6px; font-weight: bold;">予約枠の解除画面を開く</a>
+              </div>
+            </div>
+          `,
+        });
+
 
       // 7. お客様へ「ご予約確定メール」を即時自動送信
       await transporter.sendMail({
