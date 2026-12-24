@@ -1647,7 +1647,12 @@ const gallerySlides = Array.from({ length: 14 }, (_, i) => {
       : new Date(currentYear, currentMonth + 1, 0);
   maxBookableDate.setHours(0, 0, 0, 0);
 
-  const specialClosedDates = new Set(["2026-12-31"]);
+    const specialClosedDates = new Set([
+    "2026-12-31",
+    "2027-01-01",
+    "2027-01-02",
+    "2027-01-03",
+  ]);
   const specialOpenDates = new Set(["2026-12-29"]);
 
   let viewYear = currentYear;
